@@ -10,7 +10,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D6?logo=windows&logoColor=white)](#requirements)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#quick-start)
 [![Tests](https://img.shields.io/badge/tests-992%20passed-brightgreen)](#quality-gates)
-[![License](https://img.shields.io/badge/license-none%20granted-lightgrey)](#license)
+[![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen)](LICENSE)
 
 [⬇️ **Download the alpha**](https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0) ·
 [🌐 **Project site**](https://totheblankworld.github.io/V-Scanner/) ·
@@ -24,9 +24,10 @@
 > [!WARNING]
 > **Alpha pre-release — unsigned.** `v3.0.0a0` is an owner-authorized alpha for
 > testing, not a stable release. The Windows installer is unsigned, so
-> SmartScreen will warn; verify the SHA-256 before running. **No license is
-> granted.** The Android APK is the legacy **Privacy Guardian** companion, a
-> separate codebase from the 3.0 host engine. Read the
+> SmartScreen will warn; verify the SHA-256 before running. The project is
+> **MIT licensed** — see [`LICENSE`](LICENSE). The Android APK is the legacy
+> **Privacy Guardian** companion, a separate codebase from the 3.0 host engine.
+> Read the
 > [alpha publication record](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md) before
 > installing anything.
 
@@ -64,7 +65,7 @@ Windows computer**:
 | On-device agent in the 3.0 app | The Windows app is host-side only. The legacy APK is separate and optional. |
 | “Clean” when a check did not run | An unexecuted check is reported as `UNVERIFIED` with a reason. |
 | A fabricated download button | The release page is real; the binaries are unsigned and labelled as alpha. |
-| A license you did not grant | No LICENSE file is present and no license is granted. |
+| A stable-release claim | The alpha is published; the stable verdict remains NOT READY. |
 
 ## ⬇️ Download
 
@@ -99,8 +100,9 @@ match, delete the file. The full guide is
 > includes an on-device foreground service. It is published as a convenience
 > alpha for testing, not as a Play Store release and not as a required
 > companion for the Windows app. It was built and signature-verified for this
-> publication but **not device-tested**; the physical-device pass is still
-> BLOCKED.
+> publication and later device-tested on an Android 16 emulator (install,
+> scan and Guardian verified after a crash fix); a **physical-device pass is
+> still open**.
 
 ## 🖥️ Three surfaces, one engine
 
@@ -162,15 +164,17 @@ release-candidate record is retained separately in
 | 🧠 Types | **mypy clean** | 134 source files |
 | 🧹 Lint | **ruff clean** | all checks passed |
 | 📦 Windows package | **built** | Nuitka standalone + per-user Inno Setup installer |
-| 📱 Android companion | **built & signed** | legacy Privacy Guardian APK · not device-tested |
+| 📱 Android companion | **built & signed** | legacy Privacy Guardian APK · crash fixed after emulator pass |
+| 🤖 Device pass | **emulator** | Android 16 emulator: install, scan and Guardian verified; no physical device |
 | 🔏 Code signature | **none** | unsigned Windows build; SmartScreen will warn |
 | 🚀 Publication | **alpha pre-release** | `v3.0.0a0`, owner-authorized, marked pre-release |
-| 📄 License | **none granted** | owner decision still outstanding |
+| 📄 License | **MIT** | [`LICENSE`](LICENSE) added after publication |
 
 The stable-release verdict is still **NOT READY**: the open conditions are a
-license decision, an independent review of the user-facing documents, a
-Windows 10 pass, a clean-VM install walkthrough, a physical-device pass and
-code signing. Publishing an alpha does not silently close any of them.
+Windows 10 pass, a clean-VM install walkthrough, a physical Android device pass
+and a Windows code-signing certificate. The MIT license and an independent
+reviewer pass are now in place; publishing an alpha does not silently close the
+remaining conditions.
 
 ## 🚀 Quick start (from source)
 
@@ -267,13 +271,13 @@ share them casually.
 
 ## 📄 License
 
-**No LICENSE file is present in this repository and no license is granted or
-claimed.** The source is available for inspection and testing; that is not the
-same as permission to redistribute or reuse it. Choosing and documenting a
-license remains an owner decision. See
-[`STAGE_16_FINAL_RELEASE_REPORT.md`](docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md)
-§12 risk row 9 and the
-[alpha publication record](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md).
+V-Scanner 3.0 is released under the **MIT License**. See
+[`LICENSE`](LICENSE) for the full text (Copyright © 2026 ToTheBlankWorld).
+The earlier "no license granted" statement described the alpha at publication
+time; the owner has since adopted MIT. The historical Stage 16 reports keep
+their original wording as a record, and the
+[alpha publication record](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md) §8
+tracks the post-publication corrections.
 
 ## 🐛 Reporting problems
 

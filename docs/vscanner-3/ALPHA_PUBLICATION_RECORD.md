@@ -4,7 +4,9 @@ This record documents the repository owner's decision to publish an **unsigned
 alpha pre-release** of V-Scanner 3.0 and the legacy Privacy Guardian Android
 companion. It adds to — and does not replace — the Stage 16 final release
 report and the release-readiness assessment. The stable-release verdict in
-those documents remains **NOT READY**.
+those documents remains **NOT READY**. Sections 1–7 describe the alpha as
+published; **§8 records post-publication corrections** (MIT license, document
+review, emulator pass and a rebuilt APK).
 
 ## 1. Decision and scope
 
@@ -36,8 +38,13 @@ Release page:
 |---|---|---:|---|---|
 | Windows installer | `V-Scanner-3.0.0a0-Setup.exe` | 25,021,151 | `1089900a72dec77943a0ad612fcda0a5453eee8813fd126034d8b38d7a2f7f5e` | Unsigned |
 | Windows standalone executable | `V-Scanner.exe` (inside the installed app) | 17,178,624 | `dfc0e410509c5d93343d0f8b8f866b7db9c1e110a3c5e599df6f5634a97a8283` | Unsigned |
-| Android companion APK | `V-Scanner-Android-1.0.0.apk` | 7,323,543 | `0b1cb0f76434ee3c789e0869566b5ff0b3886a40276fbd8984f0e58f95c480e3` | Alpha key (local, not Play) |
+| Android companion APK | `V-Scanner-Android-1.0.0.apk` | 7,323,543 | `e0117361b998cf7ed0cfe0ebb304b27ee89da3bf614206393fc90fe93b978559` | Alpha key (local, not Play) |
 | Checksums | `SHA256SUMS.txt` | 189 | — | — |
+
+The APK hash above is the **current** asset after the §8 crash fix; the hash at
+the moment of publication was
+`0b1cb0f76434ee3c789e0869566b5ff0b3886a40276fbd8984f0e58f95c480e3`. The
+Windows installer was not rebuilt.
 
 The Windows installer is produced by the repository's own pipeline:
 Nuitka 4.3.1 standalone compilation with the PySide6 plugin, followed by Inno
@@ -136,3 +143,73 @@ separately with a local alpha key and verified with `apksigner verify`.
   [`RELEASE_READINESS_REPORT.md`](RELEASE_READINESS_REPORT.md)
 * Windows installation guide:
   [`WINDOWS_INSTALLATION.md`](WINDOWS_INSTALLATION.md)
+
+## 8. Post-publication corrections (2026-11-28)
+
+These changes were made after the alpha was published. They do **not**
+retroactively change the facts in Sections 1–7; they report the current state
+of the repository and the release assets.
+
+### 8.1 MIT license
+
+The owner adopted the **MIT License**. `LICENSE` (Copyright © 2026
+ToTheBlankWorld) was added, and the current-facing README, changelog and site
+now say MIT. The historical Stage 16 "no license granted" statements are left
+intact as records of their time. The license condition for a stable release is
+therefore **closed**.
+
+### 8.2 Independent document review
+
+A reviewer agent with fresh context audited README, changelog, this record,
+the installation guide, the Stage 16 records and the site copy against the
+repository. It found and the maintainer corrected:
+
+* stale Stage 16 gate numbers in the site Hero (now 992 / 75% / 13,936);
+* license wording in current-facing pages;
+* a Stage 16 report entry presented as current rather than historical;
+* a six-vs-seven document count and a "two frontends" wording conflict;
+* stale "release candidate" terminology in the installation guide.
+
+The review was **automated and independent of the implementation context**,
+but it was not a human sign-off. It is recorded here as an independent review
+pass with that limitation stated explicitly.
+
+### 8.3 Android emulator device pass and APK crash fix
+
+A running Android 16 emulator (`Medium_Phone_API_37.0`, ADB serial
+`emulator-5554`) was used for a device pass:
+
+* the host engine's `DeviceDiscoveryService` reported the serial as actionable
+  with state `DEVICE`;
+* the signed APK installed and launched; the dashboard rendered and an app
+  scan completed (6 apps, 2 needing attention);
+* the first attempt to enable Privacy Guardian crashed the service with
+  `lateinit property packageManager has not been initialized` in
+  `PrivacyGuardianService.onCreate` — the class declared a field that shadowed
+  `Context.packageManager`;
+* the field now calls the Context accessor explicitly; the APK was rebuilt,
+  re-signed with the same alpha key and verified with APK Signature Scheme v2
+  and v3;
+* the pass was repeated: Guardian shows **Active / Monitoring sensor access**
+  and `dumpsys` confirms `PrivacyGuardianService` as a foreground service.
+
+The current APK SHA-256 is
+`e0117361b998cf7ed0cfe0ebb304b27ee89da3bf614206393fc90fe93b978559`
+(7,323,543 bytes); `SHA256SUMS.txt` and the release asset were updated to
+match. **An emulator is not a physical device** — the physical-device pass
+remains open.
+
+### 8.4 Conditions still open for a stable release
+
+| Condition | State now |
+|---|---|
+| LICENSE file chosen and accepted by the owner | **CLOSED** — MIT, see §8.1 |
+| Independent review of user-facing documents | **CLOSED with limitation** — automated fresh-context review, not human sign-off (§8.2) |
+| Windows 10 compatibility | **BLOCKED** — no Windows 10 environment |
+| Clean-VM installation walkthrough | **BLOCKED** — no VM or admin rights to provision one |
+| Physical Android device pass | **OPEN** — emulator pass completed (§8.3), physical device not available |
+| Code-signing certificate and signed artifacts | **OPEN** — owner deferred signing; Windows build remains unsigned |
+
+No stable release is claimed. The alpha pre-release and tag `v3.0.0a0` remain
+the published distribution; the corrected APK is a replacement asset on that
+same release.

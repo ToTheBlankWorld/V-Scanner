@@ -1,7 +1,7 @@
 # Installing V-Scanner 3.0 on Windows
 
 This guide is for end users. It describes how to obtain, install, launch and
-uninstall the Windows release candidate **V-Scanner 3.0 (3.0.0a0)**, and how to
+uninstall the published Windows alpha **V-Scanner 3.0 (3.0.0a0)**, and how to
 troubleshoot the most common problems.
 
 > **Published alpha (2026-11-28):** the Windows installer and the legacy
@@ -61,7 +61,7 @@ provenance and **do not** identify the published alpha build:
 
 ### What about the SmartScreen warning?
 
-The current release-candidate build is **unsigned** — there is no code-signing
+The published alpha build is **unsigned** - there is no code-signing
 certificate. Windows SmartScreen will therefore show a security prompt the
 first time you run the installer or the app. This is expected for unsigned
 software, not a sign of malware by itself.

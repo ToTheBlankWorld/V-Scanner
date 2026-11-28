@@ -130,7 +130,10 @@ class PrivacyGuardianService : Service() {
         usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        packageManager = this.packageManager
+        // The class declares a `packageManager` field, so `this.packageManager`
+        // resolves to that (still-uninitialized) field, not Context's. Use the
+        // Context accessor explicitly to avoid a lateinit crash in onCreate.
+        packageManager = getPackageManager()
     }
 
     private fun createNotificationChannels() {

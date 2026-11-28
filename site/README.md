@@ -58,8 +58,8 @@ deployment → Source: Deploy from a branch → `gh-pages` / `(root)`**.
 - Gate numbers come from the publication-run verification (2026-11-28); the
   Stage 16 record is retained in the repository. The site links to the
   published **alpha pre-release** (`v3.0.0a0`) and says plainly that the
-  stable-release verdict is still NOT READY. The Windows build is unsigned and
-  no licence is granted.
+  stable-release verdict is still NOT READY. The Windows build is unsigned; the
+  project is MIT licensed.
 - The Android APK is the legacy Privacy Guardian companion, a separate
   codebase from the 3.0 host engine. Do not describe it as the 3.0 app.
 - If the release record changes, update `app/src/data.ts` and the
