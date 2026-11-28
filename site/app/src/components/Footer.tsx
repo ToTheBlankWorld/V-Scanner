@@ -28,7 +28,7 @@ export function Footer() {
           <p className="footer-head">Read before you run</p>
           <ul className="footer-list">
             <li>The Windows build is unsigned; verify the hash, don't dismiss the warning.</li>
-            <li>No licence is granted yet — that decision is still open.</li>
+            <li>MIT licensed — see the LICENSE file in the repository.</li>
             <li>The Android APK is the legacy companion, not the 3.0 engine.</li>
             <li>Forensic case files are evidence, not redacted findings.</li>
           </ul>

@@ -8,7 +8,7 @@ export function Docs() {
         <SectionHead
           index="08"
           eyebrow="Read the record"
-          title="Six documents carry the whole story."
+          title="Seven documents carry the whole story."
           sub="The project documents itself more carefully than it markets itself. These are the files worth opening before you trust or install anything."
         />
 

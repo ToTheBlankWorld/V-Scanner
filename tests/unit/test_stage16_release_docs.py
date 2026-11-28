@@ -88,8 +88,15 @@ def test_stage16_release_documentation_contract() -> None:
     _check("readme.no-2.0-license-claim", "MIT License - See LICENSE" not in readme)
     _check(
         "readme.license-honesty",
-        "No LICENSE file is present" in readme and "no license is granted" in readme,
-        "README must state that no LICENSE file exists and no license is granted",
+        _read(REPO / "LICENSE").startswith("MIT License")
+        and "MIT licensed" in readme
+        and "[`LICENSE`](LICENSE)" in readme,
+        "README must reflect the MIT license and LICENSE must contain the MIT terms",
+    )
+    _check(
+        "alpha.post-publication",
+        "Post-publication corrections" in _read(ALPHA_RECORD),
+        "the alpha record must document the post-publication corrections",
     )
     _check(
         "readme.published-alpha",

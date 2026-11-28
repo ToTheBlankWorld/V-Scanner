@@ -4,8 +4,8 @@ This project has published **one alpha pre-release** (`v3.0.0a0`, 2026-11-28)
 and **no stable release**. The Stage 16 release-candidate record and its
 stable-release **NOT READY** verdict remain in force; publishing an unsigned
 alpha was a separate owner decision. See
-`docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md` for the artifacts, hashes and
-open conditions.
+`docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md` for the artifacts, hashes,
+post-publication corrections (§8) and remaining open conditions.
 
 ## 3.0.0a0 — alpha pre-release (published 2026-11-28)
 
@@ -28,10 +28,11 @@ Published as a GitHub **pre-release**:
   GitHub and is not a claim that the stable-release conditions are closed.
 * The Windows build is **unsigned**; SmartScreen will warn. The Android APK is
   signed with a locally generated alpha key, not a Play Store key.
-* The stable-release gaps are unchanged: no LICENSE file and no license
-  granted, no independent review of the user-facing documents, no Windows 10
-  execution, no clean-VM install walkthrough, no physical-device pass and no
-  code-signing certificate.
+* The stable-release gaps were unchanged at publication: no LICENSE file and
+  no license granted, no independent review of the user-facing documents, no
+  Windows 10 execution, no clean-VM install walkthrough, no physical-device
+  pass and no code-signing certificate. The post-publication section below
+  records which of these were later closed.
 
 **What was built**
 
@@ -60,17 +61,41 @@ behind three surfaces, with Windows packaging.
   compiled-closure-only rules).
 * **Android companion**: the legacy Privacy Guardian app was built with Gradle
   8.2 / JDK 17 / SDK 35, signed with a locally generated alpha key, and
-  verified with APK Signature Scheme v2 + v3. It was not device-tested.
+  verified with APK Signature Scheme v2 + v3. It was not device-tested *at
+  publication*; see the post-publication emulator pass below.
 * **Quality**: publication suite at 992 passed / 2 honest privilege skips;
   coverage TOTAL 75% (13,936 statements); Ruff/mypy/compileall/smoke gates
   green.
 * **Known limitations** (release record §11): unsigned artifacts, Windows 10 /
   clean-VM verification BLOCKED (no environment), several interactive GUI
-  walkthroughs untested, dependency lockfile gap, no LICENSE file, monitoring
-  test flake investigated but not root-caused (never reproduced).
+  walkthroughs untested, dependency lockfile gap, no LICENSE file at
+  publication, monitoring test flake investigated but not root-caused (never
+  reproduced).
 * **Packaging note:** Windows VERSIONINFO quadruple `3.0.0.0` is derived from
   `3.0.0a0` (`derive_version_quad()`); `AppVerName`/installer filename keep the
   verbatim prerelease suffix.
+
+## Post-publication updates (2026-11-28)
+
+* **MIT license adopted.** The owner added `LICENSE` (MIT, © 2026
+  ToTheBlankWorld). README, site and changelog now say so; the Stage 16
+  reports are untouched historical records.
+* **Independent document review.** A fresh-context reviewer agent audited the
+  public docs; its corrections (stale Hero gates, license wording, historical
+  record labelling, document count and surface wording) are applied. This was
+  an automated independent review, **not a human sign-off**.
+* **Emulator device pass.** The published APK was installed on a running
+  Android 16 emulator (`Medium_Phone_API_37.0`); the host engine reported the
+  serial as actionable, the app scanned installed apps and Guardian started.
+  Enabling Guardian originally crashed with an uninitialized `packageManager`
+  in `PrivacyGuardianService.onCreate`; the field now uses the Context accessor
+  explicitly. The rebuilt APK was re-signed with the same alpha key, verified
+  (v2 + v3), and the pass was repeated successfully. APK SHA-256 is now
+  `e0117361b998cf7ed0cfe0ebb304b27ee89da3bf614206393fc90fe93b978559`.
+  A **physical-device pass is still open** — an emulator is not a phone.
+* **Still open:** Windows 10 execution, clean-VM install walkthrough, physical
+  Android device pass and a Windows code-signing certificate. No stable
+  release is claimed.
 
 ## 3.0.0a0 — release candidate (2026-10-22 record; not published)
 

@@ -47,7 +47,7 @@ export function Release() {
               Open the release page
               <Icon name="arrow" size={16} />
             </a>
-            <p className="download-note mono">marked pre-release · unsigned · no licence</p>
+            <p className="download-note mono">marked pre-release · unsigned · MIT licensed</p>
           </div>
         </div>
 
@@ -83,9 +83,9 @@ export function Release() {
             <p className="eyebrow">Verdict in the record</p>
             <h3 className="verdict-title">Published as alpha. Still not ready for stable.</h3>
             <p className="verdict-copy">
-              The owner authorized an unsigned alpha pre-release. The stable-release conditions are
-              unchanged: a licence decision, an independent review of the user-facing documents, a
-              Windows 10 pass, a clean-VM install, a physical-device run and code signing.
+              The owner authorized an unsigned alpha pre-release. MIT and an independent review pass
+              are now in place; the remaining conditions are a Windows 10 pass, a clean-VM install,
+              a physical-device run (an emulator pass was completed) and code signing.
             </p>
 
             <div className="meter">
@@ -109,7 +109,7 @@ export function Release() {
               </p>
             </div>
 
-            <p className="verdict-foot mono">v3.0.0a0 · pre-release · unsigned · no licence</p>
+            <p className="verdict-foot mono">v3.0.0a0 · pre-release · unsigned · MIT</p>
           </aside>
         </div>
 

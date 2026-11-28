@@ -288,11 +288,12 @@ export const gates: Gate[] = [
   { label: 'Types', value: 'mypy clean', note: '134 source files', state: 'pass' },
   { label: 'Lint', value: 'ruff clean', note: 'all checks passed', state: 'pass' },
   { label: 'Windows package', value: 'built', note: 'Nuitka standalone + per-user installer', state: 'caution' },
-  { label: 'Android APK', value: 'built & signed', note: 'legacy Privacy Guardian · not device-tested', state: 'caution' },
+  { label: 'Android APK', value: 'built & signed', note: 'legacy Privacy Guardian · crash fixed after emulator pass', state: 'caution' },
+  { label: 'Device pass', value: 'emulator', note: 'Android 16 emulator · physical device still open', state: 'caution' },
   { label: 'Code signature', value: 'none', note: 'unsigned build, SmartScreen will warn', state: 'caution' },
   { label: 'Published', value: 'alpha pre-release', note: 'v3.0.0a0 · 2026-11-28 · marked pre-release', state: 'caution' },
-  { label: 'Stable release', value: 'not ready', note: 'licence, review, Win10, clean VM, device pass', state: 'open' },
-  { label: 'License', value: 'none granted', note: 'owner decision still outstanding', state: 'open' },
+  { label: 'Stable release', value: 'not ready', note: 'Win10, clean VM, physical device, signing', state: 'open' },
+  { label: 'License', value: 'MIT', note: 'LICENSE file added 2026-11-28', state: 'pass' },
 ]
 
 export interface DocEntry {
@@ -314,8 +315,8 @@ export const docs: DocEntry[] = [
   },
   {
     path: 'docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md',
-    title: 'Release record',
-    copy: 'The single source of truth for what was built, what was measured, and what remains open.',
+    title: 'Historical Stage 16 record',
+    copy: 'Pre-publication snapshot of the candidate. For the published build, read the alpha publication record instead.',
   },
   {
     path: 'docs/vscanner-3/RELEASE_READINESS_REPORT.md',
@@ -325,7 +326,7 @@ export const docs: DocEntry[] = [
   {
     path: 'docs/vscanner-3/TARGET_ARCHITECTURE.md',
     title: 'Architecture',
-    copy: 'One engine, two frontends, typed models, job events and the dependency direction.',
+    copy: 'One engine, three surfaces, typed models, job events and the dependency direction.',
   },
   {
     path: 'docs/vscanner-3/FEATURE_PARITY_MATRIX.md',
