@@ -1,8 +1,10 @@
 <div align="center">
 
-# 🛡️ V-Scanner 3.0
+<img src="assets/vscanner-icon.png" alt="V-Scanner icon" width="112" />
 
-### Android security & privacy auditing from your Windows PC
+# V-Scanner
+
+### 3.0 · Android security & privacy auditing from your Windows PC
 
 **Local-only. No telemetry. No account. Honest about what it cannot verify.**
 
