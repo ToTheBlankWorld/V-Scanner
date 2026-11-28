@@ -2,7 +2,8 @@
 
 Lock the final release-documentation deliverables against regressions:
 presence, cross-references, honest statuses, no machine-local paths or
-invented download URLs, and no stale license claims.
+invented asset URLs, and no stale license claims. The real alpha release page
+is allowed and expected; fabricated ``releases/download`` asset URLs are not.
 
 Toolchain-free: reads markdown text from the repo tree only. No device, no
 network, no build. Consolidated into one test function so the suite count
@@ -22,8 +23,9 @@ FINAL_REPORT = REPO / "docs" / "vscanner-3" / "STAGE_16_FINAL_RELEASE_REPORT.md"
 WINDOWS_INSTALL = REPO / "docs" / "vscanner-3" / "WINDOWS_INSTALLATION.md"
 CHECKLIST = REPO / "docs" / "vscanner-3" / "RELEASE_CHECKLIST.md"
 CHANGELOG = REPO / "CHANGELOG.md"
+ALPHA_RECORD = REPO / "docs" / "vscanner-3" / "ALPHA_PUBLICATION_RECORD.md"
 
-NEW_DOCS = (README, FINAL_REPORT, WINDOWS_INSTALL, CHECKLIST, CHANGELOG)
+NEW_DOCS = (README, FINAL_REPORT, WINDOWS_INSTALL, CHECKLIST, CHANGELOG, ALPHA_RECORD)
 
 ALLOWED_CHECK_STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT TESTED", "PARTIAL"}
 
@@ -89,8 +91,13 @@ def test_stage16_release_documentation_contract() -> None:
         "No LICENSE file is present" in readme and "no license is granted" in readme,
         "README must state that no LICENSE file exists and no license is granted",
     )
-    _check("readme.no-fabricated-download", "download link in this file" in readme or
-           ("no public release" in readme.lower() or "No public release" in readme))
+    _check(
+        "readme.published-alpha",
+        "releases/tag/v3.0.0a0" in readme
+        and "alpha pre-release" in readme.lower()
+        and "unsigned" in readme.lower(),
+        "README must link the real alpha release page and state that the build is unsigned",
+    )
     _check("readme.links-install-guide", "WINDOWS_INSTALLATION.md" in readme)
 
     # --- 3. final report: disposition, boundary, artifact record ------------
@@ -141,7 +148,13 @@ def test_stage16_release_documentation_contract() -> None:
            and "STAGE_15_IMPLEMENTATION_REPORT.md" in checklist)
 
     # --- 6. changelog -------------------------------------------------------
-    _check("changelog.honest", "not published any release" in changelog and "3.0.0a0" in changelog)
+    _check(
+        "changelog.honest",
+        "3.0.0a0" in changelog
+        and "alpha pre-release" in changelog
+        and ("no stable release" in changelog or "not a stable release" in changelog),
+        "CHANGELOG must record the alpha pre-release and explicitly say no stable release exists",
+    )
 
     # --- 7. content hygiene across all new documents ------------------------
     for path in NEW_DOCS:

@@ -1,5 +1,5 @@
-import { gates } from '../data'
-import { SectionHead } from './ui'
+import { gates, releaseAssets, releaseTag, releaseUrl } from '../data'
+import { Icon, SectionHead } from './ui'
 
 const stateLabel: Record<string, { text: string; glyph: string }> = {
   pass: { text: 'passed', glyph: '●' },
@@ -14,9 +14,42 @@ export function Release() {
         <SectionHead
           index="07"
           eyebrow="Release dossier"
-          title="Green gates, open questions."
-          sub="The engineering record is green. Publishing is a separate decision, and the repository's own reports say it has not been made. This page repeats that instead of inventing a download button."
+          title="Green gates, published alpha."
+          sub="The engineering record is green. The owner has published an unsigned alpha for testing; the stable-release conditions remain open. This page links to the real release and repeats what is still unverified."
         />
+
+        <div className="download-panel plate">
+          <div className="download-copy">
+            <p className="eyebrow">Download · {releaseTag}</p>
+            <h3 className="download-title">Windows alpha + legacy Android APK</h3>
+            <p className="download-lede">
+              The release page carries the unsigned Windows installer, the separate Privacy Guardian
+              Android companion, and a checksum file. The Windows build is alpha software: verify the
+              hash, expect SmartScreen, and read the caveats before installing.
+            </p>
+            <ul className="download-assets">
+              {releaseAssets.map((asset) => (
+                <li className="download-asset" key={asset.name}>
+                  <span className="download-asset-name mono">{asset.name}</span>
+                  <span className="download-asset-label">{asset.label}</span>
+                  <span className="download-asset-detail">{asset.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="download-actions">
+            <a
+              className="btn btn-primary"
+              href={releaseUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Open the release page
+              <Icon name="arrow" size={16} />
+            </a>
+            <p className="download-note mono">marked pre-release · unsigned · no licence</p>
+          </div>
+        </div>
 
         <div className="release-grid">
           <div className="gate-table plate">
@@ -43,47 +76,48 @@ export function Release() {
 
           <aside className="verdict plate">
             <div className="verdict-stamp" aria-hidden="true">
-              NOT
+              ALPHA
               <br />
               PUBLISHED
             </div>
             <p className="eyebrow">Verdict in the record</p>
-            <h3 className="verdict-title">Not ready for publication — and the file says why.</h3>
+            <h3 className="verdict-title">Published as alpha. Still not ready for stable.</h3>
             <p className="verdict-copy">
-              Every engineering gate passed. The unmet conditions are authorisation and acceptance: a
-              licence decision, an independent review of the user-facing documents, a Windows 10 pass, a
-              clean-VM install, and a physical-device run.
+              The owner authorized an unsigned alpha pre-release. The stable-release conditions are
+              unchanged: a licence decision, an independent review of the user-facing documents, a
+              Windows 10 pass, a clean-VM install, a physical-device run and code signing.
             </p>
 
             <div className="meter">
               <div className="meter-top">
                 <span>Measured coverage</span>
-                <span className="mono">74%</span>
+                <span className="mono">75%</span>
               </div>
               <div
                 className="meter-track"
                 role="meter"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={74}
-                aria-label="Measured test coverage: 74 percent of 13,854 statements"
+                aria-valuenow={75}
+                aria-label="Measured test coverage: 75 percent of 13,936 statements"
               >
-                <span className="meter-fill" style={{ width: '74%' }} />
+                <span className="meter-fill" style={{ width: '75%' }} />
               </div>
               <p className="meter-note">
-                13,854 statements measured. The uncovered remainder is mostly the legacy interactive
+                13,936 statements measured. The uncovered remainder is mostly the legacy interactive
                 menu by design; the engine anchors are far higher.
               </p>
             </div>
 
-            <p className="verdict-foot mono">no tag · no release · no upload · no signature</p>
+            <p className="verdict-foot mono">v3.0.0a0 · pre-release · unsigned · no licence</p>
           </aside>
         </div>
 
         <p className="release-note">
-          <strong>One more honesty note:</strong> this page is a reading of the repository's own
-          record. The dark panes are reconstructions from documented screens, the numbers are the
-          numbers in the Stage 16 report, and nothing here is a promise of a shipped installer.
+          <strong>One more honesty note:</strong> the Windows installer and the legacy APK are real
+          release assets. The dark panes are reconstructions from documented screens, the gate
+          numbers are the publication run of 2026-11-28, and the legacy APK was not device-tested.
+          Publishing an alpha does not close the stable-release gaps.
         </p>
       </div>
     </section>
