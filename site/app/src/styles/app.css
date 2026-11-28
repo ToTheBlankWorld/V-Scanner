@@ -2193,6 +2193,88 @@ button {
   align-items: start;
 }
 
+.download-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.55fr);
+  gap: 28px;
+  align-items: center;
+  padding: 28px 30px;
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, #fff9f2, #f7e8d9);
+}
+
+.download-title {
+  margin-top: 8px;
+  font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.download-lede {
+  margin-top: 10px;
+  max-width: 72ch;
+  color: var(--fg-2);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.download-assets {
+  display: grid;
+  gap: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.download-asset {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 12.5px;
+}
+
+.download-asset:first-child {
+  border-top: 0;
+}
+
+.download-asset-name {
+  color: var(--fg);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.download-asset-label {
+  color: var(--fg-2);
+  font-weight: 700;
+}
+
+.download-asset-detail {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.download-actions .btn {
+  width: 100%;
+}
+
+.download-note {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
 .gate-table {
   overflow: hidden;
 }
@@ -2594,6 +2676,16 @@ button {
     gap: 20px;
   }
 
+  .download-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 24px;
+  }
+
+  .download-actions {
+    align-items: stretch;
+  }
+
   .docs-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2652,6 +2744,14 @@ button {
 @media (max-width: 767px) {
   .chip-status {
     display: none;
+  }
+
+  .download-asset {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+
+  .download-asset-detail {
+    grid-column: 1 / -1;
   }
 
   .hero h1 {
@@ -2926,6 +3026,15 @@ button {
   .device,
   .pane-device {
     font-size: 10px;
+  }
+
+  .download-panel {
+    padding: 20px;
+  }
+
+  .download-asset {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 
   .verdict {

@@ -1,4 +1,4 @@
-import { docs } from '../data'
+import { docs, releaseUrl } from '../data'
 import { Icon, SectionHead } from './ui'
 
 export function Docs() {
@@ -25,10 +25,13 @@ export function Docs() {
         <article className="source-band plate">
           <div className="source-band-copy">
             <p className="eyebrow">Source</p>
-            <h3 className="doc-title">The repository is the only distribution channel.</h3>
+            <h3 className="doc-title">The release page and the repository are the distribution channels.</h3>
             <p className="doc-copy">
-              Until a signed build is published, the honest place to start is the code and the release
-              record it ships with.
+              The alpha installer and the legacy Android APK live on the{' '}
+              <a href={releaseUrl} target="_blank" rel="noreferrer noopener">
+                GitHub release page
+              </a>
+              . The source, the stage reports and the stable-release record live here.
             </p>
           </div>
           <a className="btn btn-ghost doc-link" href="https://github.com/ToTheBlankWorld/V-Scanner" target="_blank" rel="noreferrer noopener">

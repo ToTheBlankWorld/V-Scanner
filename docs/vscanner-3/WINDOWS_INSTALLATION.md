@@ -4,11 +4,12 @@ This guide is for end users. It describes how to obtain, install, launch and
 uninstall the Windows release candidate **V-Scanner 3.0 (3.0.0a0)**, and how to
 troubleshoot the most common problems.
 
-> **Is there a download yet?** No public release has been published at the time
-> of writing. If a maintainer or trusted channel has provided you with the
-> installer described below, verify it against the recorded SHA-256 hash
-> before running it (§2). V-Scanner's documentation intentionally does not
-> point at any download URL that does not exist.
+> **Published alpha (2026-11-28):** the Windows installer and the legacy
+> Android companion APK are on the GitHub **pre-release** page:
+> <https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0>.
+> The Windows build is unsigned; verify its SHA-256 before running it (§2).
+> The stable-release verdict remains **NOT READY** — see
+> [`ALPHA_PUBLICATION_RECORD.md`](ALPHA_PUBLICATION_RECORD.md).
 
 ---
 
@@ -27,24 +28,36 @@ troubleshoot the most common problems.
 
 ## 2. Obtaining and verifying the installer
 
-1. Obtain `V-Scanner-3.0.0a0-Setup.exe` from a maintainer-provided channel — a
-   GitHub Release may exist in the future; until a release is actually published
-   there is no official download.
+1. Download `V-Scanner-3.0.0a0-Setup.exe` from the published alpha release
+   page: <https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0>.
+   The same page carries `SHA256SUMS.txt` and the legacy Android companion APK.
 2. Verify the SHA-256 hash **before** running it. In PowerShell:
 
    ```powershell
    Get-FileHash .\V-Scanner-3.0.0a0-Setup.exe -Algorithm SHA256
    ```
 
-   The recorded release-candidate value is
-   `ac9229aedb574ec052686779b864fb95d592b218133365f7b93bb2245dae25bc`
-   (25,010,550 bytes). A mismatch with an official record means **do not run
-   it** — check with the maintainer channel.
-3. Note the corresponding standalone executable hash in case you receive the
-   un-installer distribution instead: `V-Scanner.exe`
-   SHA-256 `1bf3eb42fa0fb5007e8c8b8f4b6c54db9cb76a4fcb7569cdabd1ebae2b27c637`
-   (17,127,936 bytes; `FileVersion`/`ProductVersion` show `3.0.0.0` — this is
-   the derived quadruple of `3.0.0a0`, see `STAGE_16_FINAL_RELEASE_REPORT.md` §2).
+   The **published alpha** installer value is
+   `1089900a72dec77943a0ad612fcda0a5453eee8813fd126034d8b38d7a2f7f5e`
+   (25,021,151 bytes). A mismatch with the release page means **do not run
+   it**.
+3. The **published alpha** standalone executable inside the installed app is
+   `V-Scanner.exe`, SHA-256
+   `dfc0e410509c5d93343d0f8b8f866b7db9c1e110a3c5e599df6f5634a97a8283`
+   (17,178,624 bytes; `FileVersion`/`ProductVersion` show `3.0.0.0` — the
+   derived quadruple of `3.0.0a0`, see `STAGE_16_FINAL_RELEASE_REPORT.md` §2).
+
+### Historical Stage 16 candidate (not the published alpha)
+
+The earlier release-candidate record used these values. They are retained for
+provenance and **do not** identify the published alpha build:
+
+* installer SHA-256
+  `ac9229aedb574ec052686779b864fb95d592b218133365f7b93bb2245dae25bc`
+  (25,010,550 bytes);
+* standalone `V-Scanner.exe` SHA-256
+  `1bf3eb42fa0fb5007e8c8b8f4b6c54db9cb76a4fcb7569cdabd1ebae2b27c637`
+  (17,127,936 bytes).
 
 ### What about the SmartScreen warning?
 

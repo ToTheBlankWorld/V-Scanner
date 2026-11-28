@@ -1,157 +1,293 @@
-# V-Scanner 3.0
+<div align="center">
 
-Android security and privacy auditing for Windows — local-only, free, and
-honest about what it does and does not know.
+# 🛡️ V-Scanner 3.0
 
-**Status: `3.0.0a0` release candidate.** Core engine and all three user
-surfaces are complete; a Windows release-candidate build is produced and
-audited (see [Release record](#documentation)). **No public release has been
-published yet** — there is no download link in this file, on purpose, because
-none legitimately exists while the release decision is open.
+### Android security & privacy auditing from your Windows PC
 
-**Project site:** <https://totheblankworld.github.io/V-Scanner/> — a visual
-overview of the engine, the three surfaces and the release record. The site
-source lives in [`site/`](site/); it is documentation, not a release.
+**Local-only. No telemetry. No account. Honest about what it cannot verify.**
+
+[![Alpha pre-release](https://img.shields.io/badge/status-alpha%20pre--release-orange)](https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0)
+[![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D6?logo=windows&logoColor=white)](#requirements)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#quick-start)
+[![Tests](https://img.shields.io/badge/tests-992%20passed-brightgreen)](#quality-gates)
+[![License](https://img.shields.io/badge/license-none%20granted-lightgrey)](#license)
+
+[⬇️ **Download the alpha**](https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0) ·
+[🌐 **Project site**](https://totheblankworld.github.io/V-Scanner/) ·
+[📖 **Documentation**](docs/vscanner-3/) ·
+[🐛 **Report a bug**](https://github.com/ToTheBlankWorld/V-Scanner/issues)
+
+</div>
 
 ---
 
-## What V-Scanner does
+> [!WARNING]
+> **Alpha pre-release — unsigned.** `v3.0.0a0` is an owner-authorized alpha for
+> testing, not a stable release. The Windows installer is unsigned, so
+> SmartScreen will warn; verify the SHA-256 before running. **No license is
+> granted.** The Android APK is the legacy **Privacy Guardian** companion, a
+> separate codebase from the 3.0 host engine. Read the
+> [alpha publication record](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md) before
+> installing anything.
 
-V-Scanner scans an Android device over ADB and audits, from the **host
-computer**:
+## ✨ What V-Scanner does
 
-* installed applications and their permissions (permission knowledge base,
-  SDK incompatibilities and advisories),
-* security-relevant configuration and suspicious patterns (URLs, hardcoded
-  credentials — detected and **redacted**, never rendered),
-* full HTML/JSON/text reports with byte-identical content across the UIs,
-  plus report history,
-* device tools: ADB/scrcpy provisioning (explicit download by you only),
-  screen mirroring, live monitoring polls, forensics case collection
-  (byte-exact extraction with SHA-256 records; WiFi passwords redacted by
-  default, with an explicit opt-in flow), device administration
-  (launch/force-stop/uninstall behind confirmed prompts),
-* a Doctor diagnostics page, an offline Settings screen, and a deterministic
-  demo mode.
+V-Scanner connects to an Android device over ADB and audits it **from your
+Windows computer**:
 
-**Important distinction:** everything above runs on your computer via ADB.
-V-Scanner does **not** include an Android-side background monitoring service
-running on the phone.
+- 🔍 **Permissions** — installed apps, dangerous permission patterns, weighted
+  risk rules and a permission knowledge base.
+- 🎯 **SDK age** — each package's `targetSdk` is checked against a dated
+  security table, so an old target is a finding rather than a footnote.
+- 🧵 **Deep scan** — cleartext `http://` endpoints and credential patterns in
+  bundled strings. Credential values are **redacted by construction**.
+- 📄 **Reports** — HTML, JSON and text from one scan bundle, verified
+  byte-identical across all three surfaces.
+- 🕵️ **Forensics** — byte-exact extraction of databases, preferences, logs and
+  packages into a case directory with a SHA-256 manifest.
+- 📡 **Monitoring** — explicit host-side polls of camera, microphone and
+  location state. No daemon is installed on the phone by the 3.0 app.
+- 📲 **Mirroring** — scrcpy is used only after you provision and validate it
+  in-app, spawned with an argv list rather than a shell string.
+- 🛠️ **Guarded admin** — launch, force-stop and uninstall require retyping the
+  exact package behind a short-lived confirmation token.
+- 🩺 **Doctor** — diagnostics that distinguish a packaged build from a source
+  checkout and never tell a packaged user to `pip install` anything.
+- 🎭 **Demo mode** — a deterministic offline walkthrough when no device is
+  attached.
 
-Honesty rules are built in: unknown values are shown as `unknown`, cancelled
-or failed operations say so, and deep-scan checks that cannot be confirmed
-report explicit *unverified* status. Nothing is fabricated.
+### What it deliberately does not do
 
-## Surfaces
-
-| Surface | How to start* |
+| ❌ Not this | ✅ The honest position |
 |---|---|
-| **Windows desktop app** (PySide6) | `V-Scanner.exe` from the installed app, or `vscanner-desktop` / `python -m ui_desktop` from source |
-| **Terminal UI** (Textual) | `vscanner-tui` or `python -m ui_terminal` |
-| **Menu-driven CLI** (legacy-compatible) | `python cli/main.py` |
+| Phone-home telemetry | No account, no cloud, no analytics, no log upload. |
+| On-device agent in the 3.0 app | The Windows app is host-side only. The legacy APK is separate and optional. |
+| “Clean” when a check did not run | An unexecuted check is reported as `UNVERIFIED` with a reason. |
+| A fabricated download button | The release page is real; the binaries are unsigned and labelled as alpha. |
+| A license you did not grant | No LICENSE file is present and no license is granted. |
 
-*from a source checkout — see §Development. The desktop entry point supports
-`python -m ui_desktop --smoke` for a startup self-check.
+## ⬇️ Download
 
-Nothing in V-Scanner telephones home. The only network requests possible are
-tool downloads **you** explicitly trigger (ADB platform-tools from
-`dl.google.com`, scrcpy from the official Genymobile GitHub releases).
+The alpha release page carries the Windows installer, the legacy Android
+companion APK and a checksum file:
 
-## Installation (Windows)
+**<https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0>**
 
-The full, current guide lives in
+| Artifact | File | What it is | Notes |
+|---|---|---|---|
+| 🪟 **Windows installer** | `V-Scanner-3.0.0a0-Setup.exe` | The 3.0 desktop app (PySide6) | Per-user install, no admin, **unsigned** |
+| 📱 **Android companion** | `V-Scanner-Android-1.0.0.apk` | Legacy Privacy Guardian app | Separate codebase, sideload only, alpha-signed |
+| 🔐 **Checksums** | `SHA256SUMS.txt` | SHA-256 for every asset | Verify before running |
+
+**Requirements:** Windows 10/11 x64 (verified on Windows 11 x64 build 26200 so
+far), an Android device with USB debugging for device features, and optional
+ADB/scrcpy provisioned in-app or from your own install.
+
+**Verify the Windows installer before running it:**
+
+```powershell
+Get-FileHash .\V-Scanner-3.0.0a0-Setup.exe -Algorithm SHA256
+```
+
+Compare the result with `SHA256SUMS.txt` on the release page. If it does not
+match, delete the file. The full guide is
 [`docs/vscanner-3/WINDOWS_INSTALLATION.md`](docs/vscanner-3/WINDOWS_INSTALLATION.md).
-Summary:
 
-1. Obtain the installer `V-Scanner-3.0.0a0-Setup.exe` from a maintainer
-   channel you trust. **There is no published release yet** — this README
-   invents no URL.
-2. Verify its SHA-256 before running (the guide lists the recorded
-   release-candidate hashes and a PowerShell one-liner). The build is
-   unsigned, so expect a SmartScreen warning; verify the hash rather than
-   dismissing the warning blindly.
-3. Install — per user, no admin rights, no Python required. Launch from the
-   Start menu and open the **Doctor** page for diagnostics.
-4. For device features: enable USB debugging on the phone and provision or
-   configure ADB in the app.
+> [!NOTE]
+> The Android APK is the historical **Privacy Guardian** app
+> (`com.vsecurity.scanner`, version 1.0.0), not the V-Scanner 3.0 engine. It
+> includes an on-device foreground service. It is published as a convenience
+> alpha for testing, not as a Play Store release and not as a required
+> companion for the Windows app. It was built and signature-verified for this
+> publication but **not device-tested**; the physical-device pass is still
+> BLOCKED.
 
-Requirements (as designed, *verified only on Windows 11 x64 build 26200 so
-far*): Windows 10/11 x64; an Android device with USB debugging for device
-features; optional ADB/scrcpy via in-app provisioning or your own install.
+## 🖥️ Three surfaces, one engine
 
-## Data locations and privacy
+| Surface | Start it | Best for |
+|---|---|---|
+| 🖥️ **Desktop** (PySide6) | Installed `V-Scanner.exe`, or `vscanner-desktop` from source | The full workflow: device pane, scan workspace, findings, reports, monitoring, forensics, mirroring, Doctor |
+| ⌨️ **Terminal** (Textual) | `vscanner-tui` | Keyboard-first work, SSH-to-local shells, machines where a GUI is not the point |
+| 💻 **Menu CLI** (legacy-compatible) | `python cli/main.py` | The original menu flow and scriptable `list` / `analyze` / `demo` commands |
 
-* App: `%LOCALAPPDATA%\Programs\V-Scanner` (removed by uninstall).
-* User data — config, reports, history, forensics cases, provisioned tools:
-  `%LOCALAPPDATA%\vscanner` (**retained on uninstall**; delete manually only
-  if you want everything gone).
-* No telemetry, no account, no registration, no log files. Findings are
-  redacted by default; forensic case files are not — do not share them
-  casually.
+All three call the same typed engine and produce the same report bytes. The
+desktop and terminal surfaces are presentation layers; the legacy CLI is a
+compatibility shim over the same services.
 
-## Documentation
+## ⚙️ How a scan works
 
-| Document | Purpose |
+```mermaid
+flowchart LR
+    A[Android device] -->|ADB| B[Device discovery]
+    B --> C[Package inventory]
+    C --> D[Permission + SDK analysis]
+    D --> E[Deep scan: URLs + secrets]
+    E --> F[Typed findings]
+    F --> G[HTML / JSON / text report]
+    F --> H[Desktop / TUI / CLI]
+```
+
+1. **Discover** — only devices in state `device` become targets. Offline,
+   unauthorised and recovery rows are listed and refused as targets.
+2. **Inventory** — third-party or system scope, search, pagination and
+   cancellable jobs. Derived labels are marked as derived.
+3. **Analyse** — weighted permission rules, the dated SDK table, and host-side
+   string extraction. Every check that cannot run becomes `UNVERIFIED`.
+4. **Report** — one scan bundle feeds HTML, JSON and text. Export is explicit;
+   history stores counters, not copies of your data.
+
+## 🧭 The five honesty rules
+
+| Rule | Meaning | Example |
+|---|---|---|
+| **R1 · Unknown is a value** | Missing properties render as `unknown`; nothing plausible is invented. | `chrome · unknown` |
+| **R2 · Unverified is not clean** | A check that did not run says so and names the reason. | `UNVERIFIED — string extraction unavailable` |
+| **R3 · Secrets are redacted on the way out** | Credential patterns keep the location, never the value. | `match: [redacted]` |
+| **R4 · Absence is not innocence** | A probe reports `NOT_OBSERVED`; monitoring says it polled, not that it watches continuously. | `NOT_OBSERVED — no active listener` |
+| **R5 · Failure speaks** | Cancelled and failed operations say so, including partial forensics cases. | `cancelled · 3 of 11 artifacts recorded` |
+
+These rules are not marketing copy. They are enforced by the engine and
+regression-locked by the test suite.
+
+## 📊 Quality gates
+
+Measured on the publication working tree (2026-11-28). The Stage 16
+release-candidate record is retained separately in
+[`docs/vscanner-3/`](docs/vscanner-3/).
+
+| Gate | Result | Reading |
+|---|---|---|
+| 🧪 Test suite | **992 passed** | 2 honest privilege skips · exit 0 |
+| 📈 Coverage | **75%** | 13,936 statements measured |
+| 🧠 Types | **mypy clean** | 134 source files |
+| 🧹 Lint | **ruff clean** | all checks passed |
+| 📦 Windows package | **built** | Nuitka standalone + per-user Inno Setup installer |
+| 📱 Android companion | **built & signed** | legacy Privacy Guardian APK · not device-tested |
+| 🔏 Code signature | **none** | unsigned Windows build; SmartScreen will warn |
+| 🚀 Publication | **alpha pre-release** | `v3.0.0a0`, owner-authorized, marked pre-release |
+| 📄 License | **none granted** | owner decision still outstanding |
+
+The stable-release verdict is still **NOT READY**: the open conditions are a
+license decision, an independent review of the user-facing documents, a
+Windows 10 pass, a clean-VM install walkthrough, a physical-device pass and
+code signing. Publishing an alpha does not silently close any of them.
+
+## 🚀 Quick start (from source)
+
+Requires **Python 3.10+**; the packaging pipeline is verified with **Python
+3.12.10**.
+
+```bash
+git clone https://github.com/ToTheBlankWorld/V-Scanner.git
+cd V-Scanner
+
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+
+pip install -e ".[desktop,dev]"
+python -m ui_desktop --smoke
+```
+
+Run the device-free suite:
+
+```bash
+python -m pytest tests -q
+ruff check .
+mypy
+```
+
+Build the project site:
+
+```bash
+cd site
+npm install
+npm run dev      # local preview
+npm run build    # single-file dist/index.html
+npm run deploy   # publish to the gh-pages branch
+```
+
+Rebuild the Windows artifacts (maintainers):
+
+```bash
+python -m packaging_windows.build_windows
+```
+
+See [`packaging_windows/README.md`](packaging_windows/README.md) for the Nuitka
++ Inno Setup prerequisites and the exact toolchain versions.
+
+## 🗂️ Repository layout
+
+```text
+vscanner/              Typed engine: models, errors, redaction, paths, services
+ui_desktop/            PySide6 desktop application
+ui_terminal/           Textual terminal UI
+cli/                   Legacy-compatible menu CLI and Click commands
+packaging_windows/     Nuitka standalone build + Inno Setup installer
+android/               Legacy Privacy Guardian companion (separate codebase)
+site/                  React/Vite project site (single-file build)
+tests/                 Device-free test suite and release-doc contracts
+docs/                  Stage reports, architecture, parity and release records
+```
+
+## 📚 Documentation
+
+| Document | Why read it |
 |---|---|
-| [`docs/vscanner-3/WINDOWS_INSTALLATION.md`](docs/vscanner-3/WINDOWS_INSTALLATION.md) | Install, SmartScreen/verify, ADB & scrcpy, data locations, upgrade/uninstall, troubleshooting |
-| [`docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md`](docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md) | The single source-of-truth release record (facts, evidence, disposition) |
-| [`docs/vscanner-3/RELEASE_READINESS_REPORT.md`](docs/vscanner-3/RELEASE_READINESS_REPORT.md) | Release-readiness assessment: quality-gate numbers, artifact provenance, findings ledger, verdict |
-| [`docs/vscanner-3/PUBLIC_RELEASE_DRAFT.md`](docs/vscanner-3/PUBLIC_RELEASE_DRAFT.md) | Pre-publication draft of the future release notes (not a release; nothing is published while this exists) |
-| [`docs/vscanner-3/RELEASE_CHECKLIST.md`](docs/vscanner-3/RELEASE_CHECKLIST.md) | Per-check status grid with evidence and owners |
-| [`CHANGELOG.md`](CHANGELOG.md) | Version history (candidate level) |
-| [`docs/vscanner-3/`](docs/vscanner-3/) | Full stage-by-stage reports (00–15), progress tracker, testing strategy, security review |
-| `TOOLS_SYSTEM.md`, `QUICK_START.md`, `MASTER_README.md` | **Historical 2.0-era CLI documents** — kept for reference; they describe the pre-3.0 tool flow |
+| [`docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md`](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md) | What was published, with hashes, signing status and open conditions |
+| [`docs/vscanner-3/WINDOWS_INSTALLATION.md`](docs/vscanner-3/WINDOWS_INSTALLATION.md) | Install, verify, provision ADB/scrcpy, upgrade and uninstall |
+| [`docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md`](docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md) | The stable-release record of record: facts, evidence and disposition |
+| [`docs/vscanner-3/RELEASE_READINESS_REPORT.md`](docs/vscanner-3/RELEASE_READINESS_REPORT.md) | Quality gates, artifact provenance, findings ledger and verdict |
+| [`docs/vscanner-3/FEATURE_PARITY_MATRIX.md`](docs/vscanner-3/FEATURE_PARITY_MATRIX.md) | Every feature, on every surface, with evidence and honest gaps |
+| [`docs/vscanner-3/TARGET_ARCHITECTURE.md`](docs/vscanner-3/TARGET_ARCHITECTURE.md) | One engine, typed models, job events and dependency direction |
+| [`docs/vscanner-3/TESTING_STRATEGY.md`](docs/vscanner-3/TESTING_STRATEGY.md) | Suites, faked ADB transports, golden report bytes and gates |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history, including the alpha publication entry |
 
-## Reporting problems
+## 🧱 Requirements
 
-Open an issue at the project repository
-(`https://github.com/ToTheBlankWorld/V-Scanner`) with the **Doctor page
-output**, your Windows version, and the step that failed. Do not paste device
-identifiers or sensitive report contents.
+- **Host:** Windows 10/11 x64. The current build is verified on Windows 11 x64
+  build 26200; Windows 10 is not yet executed or explicitly scoped out.
+- **Target:** Android device with USB debugging for device features.
+- **Runtime:** the installed desktop app needs no Python. Source installs need
+  Python 3.10+.
+- **Tools:** ADB and scrcpy are optional and user-provisioned. The only network
+  requests the app can make are the tool downloads you explicitly trigger
+  (platform-tools from Google, scrcpy from the upstream Genymobile releases).
 
----
+## 🔐 Data locations and privacy
 
-## Development
+| What | Where | Removed by uninstall? |
+|---|---|---|
+| App | `%LOCALAPPDATA%\Programs\V-Scanner` | Yes |
+| Config, reports, history, forensics cases, provisioned tools | `%LOCALAPPDATA%\vscanner` | **No** — retained by default |
+| Reports you export | Wherever you chose to save them | Never touched |
 
-For contributors; the release-candidate desktop app ships standalone and
-needs none of this.
+No telemetry, no account, no registration, no log files. Findings are redacted
+by default; forensic case files are evidence, not redacted findings — do not
+share them casually.
 
-* **Python ≥ 3.10.** Install editable with the tool you need:
+## 📄 License
 
-  ```bash
-  pip install -e .            # engine + TUI + CLI surfaces
-  pip install -e .[desktop]   # + PySide6 for the desktop app
-  pip install -e .[dev]       # + pytest/coverage/ruff/mypy
-  ```
+**No LICENSE file is present in this repository and no license is granted or
+claimed.** The source is available for inspection and testing; that is not the
+same as permission to redistribute or reuse it. Choosing and documenting a
+license remains an owner decision. See
+[`STAGE_16_FINAL_RELEASE_REPORT.md`](docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md)
+§12 risk row 9 and the
+[alpha publication record](docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md).
 
-* **Run the tests** (no device, no network, no root required; all faked at
-  the transport seam):
+## 🐛 Reporting problems
 
-  ```bash
-  python -m pytest tests -q
-  ```
-
-* **Quality gates** (used per stage; numbers in `docs/vscanner-3/TESTING_STRATEGY.md`):
-  `ruff check .`, `mypy` (tests + engine + UI layers), `compileall`, and
-  `python -m ui_desktop --smoke` (requires `[desktop]`).
-* **Windows packaging** (maintainers, reproduces the release-candidate
-  artifacts): `python -m packaging_windows.build_windows` — see
-  `STAGE_16_FINAL_RELEASE_REPORT.md` §6 for the exact pipeline and cautions
-  (a rebuild replaces build outputs; the recorded artifacts live elsewhere).
-* Architecture and stage history: start with
-  `docs/vscanner-3/PROGRESS.md`, `docs/vscanner-3/TARGET_ARCHITECTURE.md` and
-  `docs/vscanner-3/ARCHITECTURE_DECISIONS.md`, then the per-stage reports.
-
-## License
-
-No LICENSE file is present in this repository and no license is granted or
-claimed. The previous README's "MIT License" footer was factually wrong and
-has been removed. See `docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md`
-§12 risk row 9: picking and documenting a license is recorded as an
-outstanding decision for the project owner.
+Open an issue at
+**<https://github.com/ToTheBlankWorld/V-Scanner/issues>** with the **Doctor
+page output**, your Windows version and the step that failed. Do not paste
+device identifiers or sensitive report contents.
 
 ---
 
-**V-Scanner 3.0 (`3.0.0a0`)** · development branch: `main` · release status:
-NOT READY for distribution (documentation stage complete; publication awaits
-separate authorization) — see `docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md` §13.
+<div align="center">
+
+**V-Scanner 3.0** · `3.0.0a0` alpha pre-release · built and verified on Windows 11 x64
+
+No account. No telemetry. No cloud.
+
+</div>

@@ -55,8 +55,12 @@ deployment → Source: Deploy from a branch → `gh-pages` / `(root)`**.
 
 - Figures and panes are reconstructions of documented screens, not product
   screenshots; the page says so.
-- Gate numbers come from the Stage 16 release record. The project still has
-  no published release, no download link and no granted licence; the site
-  repeats that instead of inventing a download button.
-- If the release record changes, update `app/src/data.ts` and the hero/release
-  copy together so the site cannot drift from the repository.
+- Gate numbers come from the publication-run verification (2026-11-28); the
+  Stage 16 record is retained in the repository. The site links to the
+  published **alpha pre-release** (`v3.0.0a0`) and says plainly that the
+  stable-release verdict is still NOT READY. The Windows build is unsigned and
+  no licence is granted.
+- The Android APK is the legacy Privacy Guardian companion, a separate
+  codebase from the 3.0 host engine. Do not describe it as the 3.0 app.
+- If the release record changes, update `app/src/data.ts` and the
+  hero/release copy together so the site cannot drift from the repository.

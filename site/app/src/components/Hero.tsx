@@ -1,3 +1,4 @@
+import { releaseUrl } from '../data'
 import { Icon } from './ui'
 
 function AppWindow() {
@@ -109,14 +110,19 @@ export function Hero() {
           </p>
 
           <ul className="chip-row" aria-label="Status">
-            <li className="chip">3.0.0a0 · release candidate</li>
+            <li className="chip">3.0.0a0 · alpha pre-release</li>
             <li className="chip">Local-only · no telemetry</li>
-            <li className="chip chip-quiet">No public download yet</li>
+            <li className="chip chip-quiet">Unsigned · verify the hash</li>
           </ul>
 
           <div className="hero-actions">
-            <a className="btn btn-primary" href="#surfaces">
-              Walk the three surfaces
+            <a
+              className="btn btn-primary"
+              href={releaseUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Download the alpha
               <Icon name="arrow" size={16} />
             </a>
             <a className="btn btn-ghost" href="#release">
@@ -125,15 +131,16 @@ export function Hero() {
           </div>
 
           <p className="hero-note">
-            Built and verified on Windows 11 x64. No account, no cloud, no background service on the
-            phone.
+            Windows installer plus the legacy Android companion APK. The Windows build is unsigned;
+            verify the SHA-256 before running it. No account, no cloud, no background service on the
+            phone from the 3.0 app.
           </p>
         </div>
 
         <figure className="hero-visual">
           <div className="stamp" aria-hidden="true">
-            <span>RELEASE</span>
-            <span>CANDIDATE</span>
+            <span>ALPHA</span>
+            <span>PRE-RELEASE</span>
             <span className="stamp-sub">3.0.0a0</span>
           </div>
           <div className="instrument">

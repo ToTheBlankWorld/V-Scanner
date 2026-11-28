@@ -1,3 +1,23 @@
+export const releaseTag = 'v3.0.0a0'
+export const releaseUrl = `https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/${releaseTag}`
+export const releaseAssets = [
+  {
+    name: 'V-Scanner-3.0.0a0-Setup.exe',
+    label: 'Windows installer',
+    detail: '3.0 desktop app · per-user · unsigned',
+  },
+  {
+    name: 'V-Scanner-Android-1.0.0.apk',
+    label: 'Android companion',
+    detail: 'Legacy Privacy Guardian · sideload · not device-tested',
+  },
+  {
+    name: 'SHA256SUMS.txt',
+    label: 'Checksums',
+    detail: 'Verify every download before running it',
+  },
+] as const
+
 export type Severity = 'attention' | 'failing' | 'high' | 'medium' | 'unverified'
 
 export interface Finding {
@@ -263,13 +283,15 @@ export interface Gate {
 }
 
 export const gates: Gate[] = [
-  { label: 'Test suite', value: '952 passed', note: '2 honest privilege skips · exit 0', state: 'pass' },
-  { label: 'Coverage', value: '74%', note: '13,854 statements measured', state: 'pass' },
-  { label: 'Types', value: 'mypy clean', note: '133 source files', state: 'pass' },
+  { label: 'Test suite', value: '992 passed', note: '2 honest privilege skips · exit 0', state: 'pass' },
+  { label: 'Coverage', value: '75%', note: '13,936 statements measured', state: 'pass' },
+  { label: 'Types', value: 'mypy clean', note: '134 source files', state: 'pass' },
   { label: 'Lint', value: 'ruff clean', note: 'all checks passed', state: 'pass' },
   { label: 'Windows package', value: 'built', note: 'Nuitka standalone + per-user installer', state: 'caution' },
+  { label: 'Android APK', value: 'built & signed', note: 'legacy Privacy Guardian · not device-tested', state: 'caution' },
   { label: 'Code signature', value: 'none', note: 'unsigned build, SmartScreen will warn', state: 'caution' },
-  { label: 'Published', value: 'not yet', note: 'no tag, release, upload or announcement', state: 'open' },
+  { label: 'Published', value: 'alpha pre-release', note: 'v3.0.0a0 · 2026-11-28 · marked pre-release', state: 'caution' },
+  { label: 'Stable release', value: 'not ready', note: 'licence, review, Win10, clean VM, device pass', state: 'open' },
   { label: 'License', value: 'none granted', note: 'owner decision still outstanding', state: 'open' },
 ]
 
@@ -281,9 +303,14 @@ export interface DocEntry {
 
 export const docs: DocEntry[] = [
   {
+    path: 'docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md',
+    title: 'Alpha publication record',
+    copy: 'What was published, with hashes, signing status and the stable-release conditions that remain open.',
+  },
+  {
     path: 'docs/vscanner-3/WINDOWS_INSTALLATION.md',
     title: 'Windows installation',
-    copy: 'Install, verify the hash, provision ADB and scrcpy, data locations, upgrade and uninstall.',
+    copy: 'Install the published alpha, verify the hash, provision ADB and scrcpy, data locations, upgrade and uninstall.',
   },
   {
     path: 'docs/vscanner-3/STAGE_16_FINAL_RELEASE_REPORT.md',

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude sensitive preferences -->
-    <exclude domain="sharedpref" path="guardian_settings.xml"/>
-    <!-- Include scan results -->
+    <!-- Only the scan-results database is eligible for backup. Preferences
+         are not included at all, so guardian settings never leave the
+         device. -->
     <include domain="database" path="vscanner_database"/>
 </full-backup-content>
