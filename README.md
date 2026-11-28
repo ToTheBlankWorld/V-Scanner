@@ -9,6 +9,10 @@ audited (see [Release record](#documentation)). **No public release has been
 published yet** — there is no download link in this file, on purpose, because
 none legitimately exists while the release decision is open.
 
+**Project site:** <https://totheblankworld.github.io/V-Scanner/> — a visual
+overview of the engine, the three surfaces and the release record. The site
+source lives in [`site/`](site/); it is documentation, not a release.
+
 ---
 
 ## What V-Scanner does
