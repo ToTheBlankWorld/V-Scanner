@@ -1,19 +1,24 @@
 import {
   Activity,
+  Cpu,
   FileText,
   RefreshCw,
   ShieldCheck,
   Smartphone,
   Stethoscope,
+  Wifi,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
   EmptyState,
+  HeroBanner,
   KeyValue,
   SectionCard,
+  StatCard,
   StateBadge,
 } from '@renderer/components/common'
+import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import {
   Table,
@@ -39,6 +44,7 @@ export function DashboardScreen() {
   const refreshHistory = useAppStore((state) => state.refreshHistory)
 
   const actionable = devices.filter((row) => row.state === 'device')
+  const engineReady = backendStatus?.state === 'ready'
 
   async function refreshDevices() {
     try {
@@ -52,66 +58,77 @@ export function DashboardScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SectionCard title="Engine" description="Python sidecar over JSON-RPC">
-          <div className="flex items-center gap-2">
-            <span
-              className={
-                'size-2 rounded-full ' +
-                (backendStatus?.state === 'ready'
-                  ? 'bg-primary'
-                  : backendStatus?.state === 'error'
-                    ? 'bg-critical'
-                    : 'bg-warning')
-              }
-            />
-            <span className="text-sm font-medium capitalize">
-              {backendStatus?.state ?? 'unknown'}
-            </span>
-          </div>
-          <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
-            {backendStatus?.detail ?? 'No status received yet.'}
-          </p>
-        </SectionCard>
+      <HeroBanner
+        eyebrow="Local-only Android auditing"
+        title={
+          <>
+            Your device, audited <span className="text-primary">honestly</span>.
+          </>
+        }
+        subtitle="Permissions, SDK age, cleartext endpoints and credential patterns over ADB. Redacted by construction, never phoned home, and explicit about what it could not verify."
+        chips={
+          <>
+            <Badge variant="default" className="gap-1.5">
+              <span
+                className={
+                  'size-1.5 rounded-full ' +
+                  (engineReady ? 'bg-primary' : backendStatus?.state === 'error' ? 'bg-critical' : 'bg-warning')
+                }
+              />
+              Engine {backendStatus?.state ?? 'unknown'}
+            </Badge>
+            <Badge variant="outline" className="gap-1.5">
+              <Smartphone className="size-3" /> {actionable.length} device
+              {actionable.length === 1 ? '' : 's'} ready
+            </Badge>
+            <Badge
+              variant={config?.has_path ? 'outline' : 'destructive'}
+              className="gap-1.5"
+            >
+              <Wifi className="size-3" /> ADB {config?.has_path ? 'configured' : 'not configured'}
+            </Badge>
+          </>
+        }
+        actions={
+          <Button size="sm" onClick={() => void refreshDevices()}>
+            <RefreshCw className="size-3.5" /> Refresh devices
+          </Button>
+        }
+      />
 
-        <SectionCard title="ADB bridge" description="Saved executable path">
-          <div className="mono truncate text-xs">
-            {config?.adb_path ?? 'not configured'}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">
-            {config?.has_path
-              ? 'Saved configuration is present.'
-              : 'Open Settings to point at adb.exe.'}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Devices" description="Only 'device' rows are actionable">
-          <div className="flex items-end gap-2">
-            <span className="text-2xl font-semibold leading-none">{actionable.length}</span>
-            <span className="pb-0.5 text-[11px] text-muted-foreground">
-              of {devices.length} attached
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">
-            {selectedSerial ? `Selected: ${selectedSerial}` : 'Nothing selected yet.'}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Last scan" description="This session only">
-          <div className="flex items-center gap-2">
-            <StateBadge state={lastScanStatus ?? 'none'} />
-            {lastBundle ? (
-              <span className="text-[11px] text-muted-foreground">
-                {lastBundle.summary.findings_total} findings · {lastBundle.summary.total_apps} apps
-              </span>
-            ) : null}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">
-            {lastBundle
-              ? 'A finished bundle is available on Reports.'
-              : 'No completed scan bundle in this session.'}
-          </div>
-        </SectionCard>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          icon={Cpu}
+          label="Engine"
+          value={backendStatus?.state ?? 'unknown'}
+          hint={backendStatus?.detail ?? 'Python sidecar over JSON-RPC'}
+          tone={engineReady ? 'primary' : backendStatus?.state === 'error' ? 'danger' : 'warning'}
+        />
+        <StatCard
+          icon={Wifi}
+          label="ADB bridge"
+          value={config?.has_path ? 'configured' : 'not set'}
+          hint={config?.adb_path ?? 'Open Settings to point at adb.exe'}
+          tone={config?.has_path ? 'primary' : 'warning'}
+        />
+        <StatCard
+          icon={Smartphone}
+          label="Devices"
+          value={`${actionable.length} ready`}
+          hint={`${devices.length} attached · ${selectedSerial ?? 'none selected'}`}
+          tone="info"
+        />
+        <StatCard
+          icon={Activity}
+          label="Last scan"
+          value={lastScanStatus ?? 'none'}
+          hint={
+            lastBundle
+              ? `${lastBundle.summary.findings_total} findings · ${lastBundle.summary.total_apps} apps`
+              : 'No completed bundle this session'
+          }
+          tone={lastScanStatus === 'succeeded' ? 'primary' : lastScanStatus ? 'danger' : 'neutral'}
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
@@ -168,22 +185,15 @@ export function DashboardScreen() {
         </SectionCard>
 
         <div className="space-y-4">
-          <SectionCard
-            title="Quick actions"
-            description="Nothing runs on its own."
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" size="sm" onClick={() => void refreshDevices()}>
-                <RefreshCw className="size-3.5" /> Devices
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void refreshHistory()}>
-                <Activity className="size-3.5" /> History
-              </Button>
-            </div>
-          </SectionCard>
-
           <SectionCard title="Session" description="What the app knows right now">
-            <KeyValue label="Selected" value={selectedDeviceLabel(selectedSerial, devices)} />
+            <KeyValue
+              label="Selected"
+              value={
+                selectedSerial
+                  ? `${selectedSerial} (${devices.find((d) => d.serial === selectedSerial)?.state ?? 'unknown'})`
+                  : 'none'
+              }
+            />
             <KeyValue label="Config" value={config?.has_path ? 'saved' : 'first run'} />
             <KeyValue label="Engine" value={backendStatus?.state ?? 'unknown'} />
             <KeyValue label="History" value={`${history.length} record(s)`} />
@@ -191,19 +201,22 @@ export function DashboardScreen() {
 
           <SectionCard title="Boundaries" description="By design, not by omission">
             <ul className="space-y-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-primary" /> No telemetry, account or cloud calls.</li>
-              <li className="flex gap-2"><Smartphone className="mt-0.5 size-3.5 shrink-0 text-primary" /> Device work needs USB debugging and an authorized device.</li>
-              <li className="flex gap-2"><Stethoscope className="mt-0.5 size-3.5 shrink-0 text-primary" /> Doctor reports environment facts only; it never installs anything.</li>
+              <li className="flex gap-2">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-primary" /> No telemetry,
+                account or cloud calls.
+              </li>
+              <li className="flex gap-2">
+                <Smartphone className="mt-0.5 size-3.5 shrink-0 text-primary" /> Device work needs
+                USB debugging and an authorized device.
+              </li>
+              <li className="flex gap-2">
+                <Stethoscope className="mt-0.5 size-3.5 shrink-0 text-primary" /> Doctor reports
+                environment facts only; it never installs anything.
+              </li>
             </ul>
           </SectionCard>
         </div>
       </div>
     </div>
   )
-}
-
-function selectedDeviceLabel(serial: string | null, devices: DeviceRow[]): string {
-  if (!serial) return 'none'
-  const row = devices.find((device) => device.serial === serial)
-  return row ? `${serial} (${row.state})` : serial
 }

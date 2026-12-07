@@ -5,7 +5,10 @@ import { cn } from '@renderer/lib/utils'
 function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('rounded-xl border bg-card text-card-foreground shadow-sm', className)}
+      className={cn(
+        'rounded-xl border bg-gradient-to-b from-card to-card/75 text-card-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.03),0_12px_32px_-20px_rgb(0_0_0/0.9)]',
+        className,
+      )}
       {...props}
     />
   )
