@@ -192,7 +192,7 @@ export function Surfaces() {
     <section className="section section-tint" id="surfaces">
       <div className="container">
         <SectionHead
-          index="02"
+          index="03"
           eyebrow="One engine, three surfaces"
           title="Pick the surface that fits the machine you’re on."
           sub="The desktop window, the terminal workspace and the legacy menu all call the same services and produce the same report bytes. Nothing reaches ADB through a view."

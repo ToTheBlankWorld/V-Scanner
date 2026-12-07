@@ -6,7 +6,7 @@ export function Docs() {
     <section className="section section-tint" id="docs">
       <div className="container">
         <SectionHead
-          index="08"
+          index="09"
           eyebrow="Read the record"
           title="Seven documents carry the whole story."
           sub="The project documents itself more carefully than it markets itself. These are the files worth opening before you trust or install anything."

@@ -9,7 +9,7 @@ export function Findings() {
     <section className="section" id="findings" aria-labelledby="findings-title">
       <div className="container">
         <SectionHead
-          index="01"
+          index="02"
           eyebrow="What a scan tells you"
           title="A finding is a typed object, not a sentence."
           sub="Severity, category, evidence and a next action travel together, so the desktop window, the terminal and the HTML report can all render the same row without reinterpreting it."

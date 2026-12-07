@@ -25,7 +25,7 @@ export function Pipeline() {
     <section className="section" id="pipeline">
       <div className="container">
         <SectionHead
-          index="03"
+          index="04"
           eyebrow="Scan pipeline"
           title="Four moves, each one interruptible."
           sub="Every stage is a job with progress events and cooperative cancellation. When a scan stops halfway, the interface says PARTIAL instead of presenting a tidy total."

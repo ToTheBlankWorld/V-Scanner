@@ -12,7 +12,7 @@ export function Release() {
     <section className="section" id="release">
       <div className="container">
         <SectionHead
-          index="07"
+          index="08"
           eyebrow="Release dossier"
           title="Green gates, published alpha."
           sub="The engineering record is green. The owner has published an unsigned alpha for testing; the stable-release conditions remain open. This page links to the real release and repeats what is still unverified."

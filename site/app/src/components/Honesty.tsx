@@ -7,7 +7,7 @@ export function Honesty() {
       <div className="container">
         <div className="ink-head">
           <SectionHead
-            index="04"
+            index="05"
             eyebrow="Field rules"
             title="The interesting feature is what it refuses to claim."
             sub="Most scanners answer every question. V-Scanner keeps three states instead of two — known, unknown and not verified — and writes them into the report where you can act on them."

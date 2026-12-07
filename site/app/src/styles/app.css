@@ -3072,3 +3072,55 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------- screens gallery */
+/* Real captures of the Electron app, framed as instrument surfaces on the
+   dossier. Kept flat and quiet so the product screenshots carry the color. */
+.shot {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.shot-frame {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #0b0e12;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 30px 60px -45px rgba(43, 33, 28, 0.65);
+}
+
+.shot-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot figcaption {
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+  line-height: 1.5;
+}
+
+.shot figcaption strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.shot-hero {
+  margin-bottom: var(--space-8);
+}
+
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+@media (max-width: 820px) {
+  .shot-grid {
+    grid-template-columns: 1fr;
+  }
+}

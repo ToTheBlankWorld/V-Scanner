@@ -175,15 +175,15 @@ export function Hero() {
           <div className="fact">
             <dt>Release-gate tests</dt>
             <dd>
-              <span className="fact-num">992</span>
-              <span className="fact-cap">passed · 2 honest skips</span>
+              <span className="fact-num">696</span>
+              <span className="fact-cap">682 engine + 14 renderer</span>
             </dd>
           </div>
           <div className="fact">
             <dt>Measured coverage</dt>
             <dd>
-              <span className="fact-num">75%</span>
-              <span className="fact-cap">of 13,936 statements</span>
+              <span className="fact-num">66%</span>
+              <span className="fact-cap">of 9,444 statements</span>
             </dd>
           </div>
         </dl>

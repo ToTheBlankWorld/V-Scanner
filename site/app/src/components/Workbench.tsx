@@ -6,7 +6,7 @@ export function Workbench() {
     <section className="section" id="workbench">
       <div className="container">
         <SectionHead
-          index="05"
+          index="06"
           eyebrow="On the bench"
           title="Device work that stays on the desk."
           sub="Provisioning, mirroring, monitoring, forensics and administration run from the host over ADB. There is no agent installed on the phone, and no root assumed."
