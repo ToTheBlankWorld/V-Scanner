@@ -18,11 +18,21 @@ from typing import Optional, Protocol, Tuple
 from vscanner.core.models import ToolId, ToolState, ToolStatusReflected
 
 __all__ = ["PackageStatus", "DependencyReport", "collect_dependency_report",
-           "check_tool_status", "is_frozen"]
+           "check_tool_status", "is_frozen", "RUNTIME_PACKAGES",
+           "ENGINE_REQUIRED_PACKAGES", "SURFACE_ONLY_PACKAGES"]
 
-# The three proven runtime dependencies (grep-verified in Stage 00; the six
-# over-declared entries were removed from the dependency table this stage).
+# The three proven runtime dependencies of the whole repository (grep-verified
+# in Stage 00; the six over-declared entries were removed).
 RUNTIME_PACKAGES = ("rich", "click", "jinja2")
+
+# What the packaged desktop sidecar actually ships: only the engine plus the
+# JSON-RPC bridge. Its third-party runtime closure is jinja2 (report
+# templates). rich and click serve the Textual TUI and the legacy CLI, which
+# are NOT part of the Electron distribution - reporting them as "missing"
+# inside a packaged build would be a false alarm, so a frozen build checks
+# the engine set instead and says why.
+ENGINE_REQUIRED_PACKAGES = ("jinja2",)
+SURFACE_ONLY_PACKAGES = ("rich", "click")
 
 _OWNED_TOOLS = (ToolId.ADB,)
 
@@ -120,20 +130,26 @@ def collect_dependency_report(
     doctor stays constructible even when provisioning was never configured
     (an adb probe then shows the honest NOT_FOUND state).
     """
+    frozen = is_frozen()
+    package_names = ENGINE_REQUIRED_PACKAGES if frozen else RUNTIME_PACKAGES
     packages = tuple(
         PackageStatus(
             name=name,
-            installed=(_package_importable(name) if is_frozen()
+            installed=(_package_importable(name) if frozen
                        else _package_installed(name)))
-        for name in RUNTIME_PACKAGES
+        for name in package_names
     )
     tools: Tuple[ToolStatusReflected, ...] = ()
     if tools_service is not None:
         tools = tuple(check_tool_status(t, tools_service) for t in _OWNED_TOOLS)
 
     notes = list(extra_notes)
-    if is_frozen():
+    if frozen:
         notes.append(_FROZEN_NOTE)
+        notes.append(
+            "rich and click serve the terminal UI and legacy CLI surfaces, "
+            "which are not part of the packaged desktop sidecar"
+        )
     notes.append("doctor is report-only: installs happen only by explicit user action")
     return DependencyReport(
         python_version=f"{platform.python_implementation()} {sys.version.splitlines()[0].strip()}",
