@@ -40,6 +40,79 @@ export function SectionCard({
   )
 }
 
+const TONES: Record<string, string> = {
+  primary: 'bg-primary/15 text-primary ring-primary/25',
+  info: 'bg-info/15 text-info ring-info/25',
+  warning: 'bg-warning/15 text-warning ring-warning/25',
+  danger: 'bg-critical/15 text-critical ring-critical/25',
+  neutral: 'bg-muted text-muted-foreground ring-border',
+}
+
+export function HeroBanner({
+  eyebrow,
+  title,
+  subtitle,
+  chips,
+  actions,
+}: {
+  eyebrow: string
+  title: ReactNode
+  subtitle: string
+  chips?: ReactNode
+  actions?: ReactNode
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border bg-card/80 px-6 py-5">
+      <div className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 left-1/3 size-56 rounded-full bg-info/10 blur-3xl" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary/90">
+            {eyebrow}
+          </div>
+          <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-gradient">
+            {title}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+            {subtitle}
+          </p>
+          {chips ? <div className="mt-3 flex flex-wrap items-center gap-2">{chips}</div> : null}
+        </div>
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      </div>
+    </div>
+  )
+}
+
+export function StatCard({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  tone = 'primary',
+}: {
+  icon: LucideIcon
+  label: string
+  value: ReactNode
+  hint?: string
+  tone?: keyof typeof TONES
+}) {
+  return (
+    <div className="group relative overflow-hidden rounded-xl border bg-gradient-to-b from-card to-card/70 px-4 py-3.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.03)] transition-colors hover:border-border/80">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          {label}
+        </span>
+        <span className={cn('flex size-7 items-center justify-center rounded-md ring-1', TONES[tone])}>
+          <Icon className="size-3.5" />
+        </span>
+      </div>
+      <div className="mt-2 truncate text-lg font-semibold leading-tight">{value}</div>
+      {hint ? <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</div> : null}
+    </div>
+  )
+}
+
 export function SeverityBadge({ severity }: { severity: string }) {
   const cls =
     {

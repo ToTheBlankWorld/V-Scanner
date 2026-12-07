@@ -129,7 +129,7 @@ export function AppShell() {
     <div className="flex h-screen bg-background text-foreground">
       <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
         <div className="flex items-center gap-2.5 px-5 pb-5 pt-5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/5 text-primary ring-1 ring-primary/25">
             <ShieldCheck className="size-4.5" />
           </div>
           <div className="leading-tight">
@@ -154,15 +154,19 @@ export function AppShell() {
                       onClick={() => setActive(section.id)}
                       aria-current={isActive ? 'page' : undefined}
                       className={
-                        'group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors ' +
+                        'group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] transition-all duration-150 ' +
                         (isActive
-                          ? 'bg-sidebar-accent text-foreground'
-                          : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground')
+                          ? 'bg-gradient-to-r from-sidebar-accent to-sidebar-accent/40 text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.03)]'
+                          : 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground')
                       }
                     >
+                      {isActive ? (
+                        <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
+                      ) : null}
                       <section.icon
                         className={
-                          'size-4 ' + (isActive ? 'text-primary' : 'text-muted-foreground/80')
+                          'size-4 transition-colors ' +
+                          (isActive ? 'text-primary' : 'text-muted-foreground/80 group-hover:text-foreground')
                         }
                       />
                       <span className="truncate">{section.title}</span>
@@ -193,8 +197,13 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-4 border-b px-5">
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold tracking-tight">{current.title}</h1>
-            <p className="truncate text-[11px] text-muted-foreground">{current.subtitle}</p>
+            <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+              V-Scanner / {current.group}
+            </div>
+            <div className="flex items-baseline gap-2">
+              <h1 className="truncate text-[15px] font-semibold tracking-tight">{current.title}</h1>
+              <p className="truncate text-[11px] text-muted-foreground">{current.subtitle}</p>
+            </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <Tooltip>
@@ -257,8 +266,11 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1400px] p-5">{SCREENS[active]()}</div>
+        <main className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className="pointer-events-none absolute inset-0 workbench-grid" />
+          <div key={active} className="screen-in relative mx-auto w-full max-w-[1400px] p-5">
+            {SCREENS[active]()}
+          </div>
         </main>
       </div>
 
