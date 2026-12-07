@@ -105,9 +105,19 @@ class TestManifest:
         with pytest.raises(ProvisioningError):
             select_manifest_tool(DEFAULT_MANIFEST, ToolId.ADB, "windows", version="34.0.5")
 
+    def test_scrcpy_entry_exists_but_pins_no_url(self):
+        # the entry carries only the archive format; the URL comes from the
+        # live release API (an invented fallback is banned by R-11)
+        spec = select_manifest_tool(DEFAULT_MANIFEST, ToolId.SCRCPY, "windows")
+        assert spec.download_url is None
+        assert spec.sha256 is None
+        assert spec.archive_format == "zip"
+        assert select_manifest_tool(
+            DEFAULT_MANIFEST, ToolId.SCRCPY, "linux").archive_format == "tar.gz"
+
     def test_missing_platform_entry_is_typed(self):
         with pytest.raises(ProvisioningError):
-            select_manifest_tool(DEFAULT_MANIFEST, ToolId.SCRCPY, "windows")
+            select_manifest_tool(DEFAULT_MANIFEST, ToolId.SCRCPY, "plan9")
 
     def test_unknown_platform_rejected(self):
         with pytest.raises(ProvisioningError):
@@ -147,7 +157,12 @@ class TestScrcpyAssetResolution:
 
 
 class TestProvisioningHappyPath:
-    def test_scrcpy_end_to_end_staging_to_install(self, tmp_path):
+    def test_scrcpy_end_to_end_staging_to_install(self, tmp_path, monkeypatch):
+        # the fixture exe cannot really launch; validation semantics have
+        # their own tests (TestScrcpyValidation)
+        monkeypatch.setattr(
+            "vscanner.services.tools.provisioning.check_scrcpy_valid",
+            lambda path: True)
         tools = tmp_path / "tools"
         service = _scrcpy_service(tools, [
             _api_response(),
@@ -157,7 +172,7 @@ class TestProvisioningHappyPath:
             })),
         ])
         status = service.provision_tool(ToolId.SCRCPY)
-        assert status.state is ToolState.FOUND_UNVALIDATED
+        assert status.state is ToolState.VALIDATED
         assert (tools / "scrcpy" / "scrcpy.exe").exists()
         assert (tools / "scrcpy" / "scrcpy-server").exists()
         # staging area drained; only the live API + download URLs were called
@@ -183,7 +198,10 @@ class TestProvisioningHappyPath:
         payload_size = len(_zip_bytes({"scrcpy-9.0/scrcpy.exe": b"MZ"}))
         assert calls[-1][0] == payload_size
 
-    def test_offline_short_circuit_when_present(self, tmp_path):
+    def test_offline_short_circuit_when_present(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(
+            "vscanner.services.tools.provisioning.check_scrcpy_valid",
+            lambda path: True)
         tools = tmp_path / "tools"
         (tools / "scrcpy").mkdir(parents=True)
         (tools / "scrcpy" / "scrcpy.exe").write_bytes(b"MZ")
@@ -193,9 +211,9 @@ class TestProvisioningHappyPath:
             platform_system="Windows",
         )
         status = service.ensure_tool(ToolId.SCRCPY)
-        assert status.state is ToolState.FOUND_UNVALIDATED
+        assert status.state is ToolState.VALIDATED
         # provision_tool short-circuits identically — no network, no download
-        assert service.provision_tool(ToolId.SCRCPY).state is ToolState.FOUND_UNVALIDATED
+        assert service.provision_tool(ToolId.SCRCPY).state is ToolState.VALIDATED
 
 
 class TestProvisioningFailures:
@@ -218,15 +236,18 @@ class TestProvisioningFailures:
         if staging.exists():
             assert not any(staging.iterdir())
 
-    def test_checksum_unpinned_is_documented_limitation_not_a_crash(self, tmp_path):
+    def test_checksum_unpinned_is_documented_limitation_not_a_crash(self, tmp_path, monkeypatch):
         """sha256=None means 'no upstream digest published' — provisioning
-        proceeds and the installed tool is reported FOUND_UNVALIDATED."""
+        proceeds and the installed tool is validated by its launch probe."""
+        monkeypatch.setattr(
+            "vscanner.services.tools.provisioning.check_scrcpy_valid",
+            lambda path: True)
         tools = tmp_path / "tools"
         service = _scrcpy_service(tools, [
             _api_response(),
             ("bin", _zip_bytes({"scrcpy-9.0/scrcpy.exe": b"MZ"})),
         ])
-        assert service.provision_tool(ToolId.SCRCPY).state is ToolState.FOUND_UNVALIDATED
+        assert service.provision_tool(ToolId.SCRCPY).state is ToolState.VALIDATED
 
     def test_archive_without_executable_never_installs(self, tmp_path):
         tools = tmp_path / "tools"
@@ -301,3 +322,47 @@ class TestProvisioningFailures:
         status = service.tool_status(ToolId.ADB)
         assert status.state is ToolState.NOT_FOUND
         assert status.path is None
+
+
+class TestScrcpyValidation:
+    """A found scrcpy is launch-probed: VALIDATED only from a real success."""
+
+    def _service(self, tmp_path):
+        return ToolProvisioningService(
+            tools_dir=tmp_path / "tools", manifest=DEFAULT_MANIFEST,
+            platform_system="Windows",
+        )
+
+    def _fake_exe(self, tmp_path):
+        exe = tmp_path / "tools" / "scrcpy" / "scrcpy.exe"
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b"MZ")
+        return exe
+
+    def test_successful_probe_is_validated(self, tmp_path, monkeypatch):
+        import subprocess
+
+        exe = self._fake_exe(tmp_path)
+        calls: list = []
+
+        def fake_run(argv, **kwargs):
+            calls.append(list(argv))
+            return subprocess.CompletedProcess(argv, 0)
+
+        monkeypatch.setattr(subprocess, "run", fake_run)
+        status = self._service(tmp_path).tool_status(ToolId.SCRCPY)
+        assert status.state is ToolState.VALIDATED
+        assert status.last_validation_ok is True
+        assert calls == [[str(exe), "--version"]]
+
+    def test_failed_probe_is_install_failed_with_reason(self, tmp_path, monkeypatch):
+        import subprocess
+
+        self._fake_exe(tmp_path)
+        monkeypatch.setattr(
+            subprocess, "run",
+            lambda argv, **kw: subprocess.CompletedProcess(argv, 1))
+        status = self._service(tmp_path).tool_status(ToolId.SCRCPY)
+        assert status.state is ToolState.INSTALL_FAILED
+        assert status.last_validation_ok is False
+        assert status.notes and "probe failed" in status.notes[0]

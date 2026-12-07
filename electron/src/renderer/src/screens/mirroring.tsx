@@ -11,6 +11,7 @@ import {
 } from '@renderer/components/common'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
+import { Progress } from '@renderer/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -26,6 +27,9 @@ import type { MirrorHandle, ToolStatus } from '@renderer/lib/types'
 
 export function MirroringScreen() {
   const selectedSerial = useAppStore((state) => state.selectedSerial)
+  const activeJob = useAppStore((state) => state.activeJob)
+  const progress = useAppStore((state) => state.progress)
+  const terminal = useAppStore((state) => state.terminal)
 
   const [status, setStatus] = useState<ToolStatus | null>(null)
   const [handles, setHandles] = useState<MirrorHandle[]>([])
@@ -37,6 +41,7 @@ export function MirroringScreen() {
   const [error, setError] = useState<string | null>(null)
 
   const validated = status?.state === 'validated'
+  const provisioning = activeJob?.kind === 'tool_provisioning'
 
   async function refreshStatus() {
     setBusy('status')
@@ -64,9 +69,28 @@ export function MirroringScreen() {
   }, [])
 
   useEffect(() => {
+    if (terminal?.kind === 'tool_provisioning') void refreshStatus()
+  }, [terminal])
+
+  useEffect(() => {
     setHandles([])
     void refreshHandles()
   }, [selectedSerial])
+
+  async function provisionScrcpy() {
+    setBusy('provision')
+    setError(null)
+    try {
+      await invoke('tools.provision', { tool: 'scrcpy' })
+      toast.info('scrcpy provisioning started', {
+        description: 'Download, checksum, extraction and validation run as an engine job.',
+      })
+    } catch (caught) {
+      setError(errorMessage(caught))
+    } finally {
+      setBusy(null)
+    }
+  }
 
   async function launch() {
     if (!selectedSerial) return
@@ -132,10 +156,42 @@ export function MirroringScreen() {
               · {note}
             </div>
           ))}
-          {!validated ? (
-            <p className="mt-2 text-[11px] text-warning">
-              Provision and validate scrcpy before launching a mirror.
-            </p>
+          {provisioning ? (
+            <div className="mt-2 space-y-1.5">
+              <div className="flex justify-between text-[11px] text-muted-foreground">
+                <span>{progress?.context || 'Provisioning scrcpy…'}</span>
+                <span>
+                  {progress
+                    ? `${progress.current}${progress.total ? ` / ${progress.total}` : ''} ${progress.unit}`
+                    : 'starting'}
+                </span>
+              </div>
+              <Progress
+                value={
+                  progress?.total
+                    ? Math.round((progress.current / progress.total) * 100)
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
+          {!validated && !provisioning ? (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2">
+              <span className="text-[11px] text-warning">
+                {status?.state === 'not_found'
+                  ? 'scrcpy is not installed in the tools directory.'
+                  : 'scrcpy is present but failed its launch probe.'}
+              </span>
+              <Button
+                size="sm"
+                onClick={() =>
+                  void (status?.state === 'not_found' ? provisionScrcpy() : refreshStatus())
+                }
+                disabled={busy !== null}
+              >
+                {status?.state === 'not_found' ? 'Provision scrcpy' : 'Re-validate'}
+              </Button>
+            </div>
           ) : null}
         </SectionCard>
 

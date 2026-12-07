@@ -26,6 +26,7 @@ import json
 import os
 import platform as _platform
 import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, cast, Optional, Protocol, Tuple
@@ -47,12 +48,35 @@ from vscanner.services.tools import _extraction
 if TYPE_CHECKING:  # pragma: no cover - import guard only
     from vscanner.services.jobs import JobContext  # noqa: F401
 
-__all__ = ["ToolProvisioningService", "SCRCPY_API_URL", "DownloadProgress"]
+__all__ = ["ToolProvisioningService", "SCRCPY_API_URL", "DownloadProgress",
+           "check_scrcpy_valid"]
 
 SCRCPY_API_URL = "https://api.github.com/repos/Genymobile/scrcpy/releases/latest"
 CHUNK_SIZE = 8192
 _READ_TIMEOUT = 30
 _API_TIMEOUT = 10
+_VALIDATION_TIMEOUT = 5.0
+
+
+def check_scrcpy_valid(scrcpy_path: str) -> bool:
+    """Launch-probe scrcpy exactly like ``check_adb_valid`` does for adb.
+
+    ``scrcpy --version`` is a short, device-free call; any launch refusal,
+    timeout or non-zero exit means the binary is not safe to rely on, so the
+    status becomes INSTALL_FAILED instead of a hopeful "found".
+    """
+    if not scrcpy_path:
+        return False
+    try:
+        result = subprocess.run(
+            [scrcpy_path, "--version"],
+            capture_output=True,
+            timeout=_VALIDATION_TIMEOUT,
+            check=False,
+        )
+    except Exception:
+        return False
+    return result.returncode == 0
 
 
 def _chain_progress(
@@ -82,6 +106,23 @@ class _UrlOpener(Protocol):
         ...
 
 
+_USER_AGENT = "V-Scanner/3.0 (+https://github.com/ToTheBlankWorld/V-Scanner)"
+
+
+def _urlopen_with_agent(url: str, timeout: float):
+    """Default opener with an explicit User-Agent.
+
+    The GitHub release API answers 403 to the default ``Python-urllib``
+    agent, which silently made every live scrcpy resolution fail. The
+    injectable ``url_opener`` seam is unchanged, so tests still see plain
+    URL strings.
+    """
+    from urllib.request import Request
+
+    return urlopen(Request(url, headers={"User-Agent": _USER_AGENT}),
+                   timeout=timeout)
+
+
 class ToolProvisioningService:
     """SC-7 provisioning + status face (synchronous; Stage 04 wraps in jobs)."""
 
@@ -95,7 +136,7 @@ class ToolProvisioningService:
     ) -> None:
         self._tools_dir = Path(tools_dir)
         self._manifest = manifest
-        self._url_opener: _UrlOpener = url_opener or cast(_UrlOpener, urlopen)
+        self._url_opener: _UrlOpener = url_opener or cast(_UrlOpener, _urlopen_with_agent)
         self._system = platform_system
         self._arch = platform_arch
 
@@ -118,21 +159,29 @@ class ToolProvisioningService:
     # ------------------------------------------------------------------ #
 
     def tool_status(self, tool: ToolId) -> ToolStatusReflected:
-        """Honest current state; ADB additionally launch-probes when found."""
+        """Honest current state; a found tool is launch-probed.
+
+        Both tools get a real probe (ADB: ``adb version``; scrcpy:
+        ``scrcpy --version``) so VALIDATED is only ever claimed from a
+        successful launch, and a broken binary is INSTALL_FAILED with the
+        reason - never a hopeful FOUND_UNVALIDATED.
+        """
         path = self.tool_path(tool)
         if path is None or not path.exists():
             return ToolStatusReflected(tool=tool, state=ToolState.NOT_FOUND)
         if tool is ToolId.ADB:
             validated = check_adb_valid(str(path))
             notes = () if validated else ("present but `adb version` probe failed",)
-            return ToolStatusReflected(
-                tool=tool,
-                state=ToolState.VALIDATED if validated else ToolState.INSTALL_FAILED,
-                path=str(path),
-                last_validation_ok=validated,
-                notes=notes,
-            )
-        return ToolStatusReflected(tool=tool, state=ToolState.FOUND_UNVALIDATED, path=str(path))
+        else:
+            validated = check_scrcpy_valid(str(path))
+            notes = () if validated else ("present but `scrcpy --version` probe failed",)
+        return ToolStatusReflected(
+            tool=tool,
+            state=ToolState.VALIDATED if validated else ToolState.INSTALL_FAILED,
+            path=str(path),
+            last_validation_ok=validated,
+            notes=notes,
+        )
 
     def tool_path(self, tool: ToolId) -> Optional[Path]:
         if tool is ToolId.ADB:

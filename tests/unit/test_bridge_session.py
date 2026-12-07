@@ -20,6 +20,7 @@ def session(tmp_path):
         notify=notifications.append,
         registry_factory=lambda path: registry,
         history_store=ScanHistoryStore(tmp_path / "history"),
+        provisioning_factory=lambda: registry.provisioning_service,
     )
     bridge.dispatch("config.save", {"adb_path": "C:/fake/adb.exe"})
     return bridge, registry, notifications
@@ -139,6 +140,27 @@ def test_forensics_case_create_and_load(session):
     loaded = bridge.dispatch("forensics.load_case", {"case_id": "case_alpha"})
     assert loaded["case_id"] == "case_alpha"
     assert registry.forensics_service.created == ["case_alpha"]
+
+
+def test_tools_status_reports_the_requested_tool(session):
+    bridge, _registry, _notes = session
+    status = bridge.dispatch("tools.status", {"tool": "scrcpy"})
+    assert status["tool"] == "scrcpy"
+    assert status["state"] == "not_found"
+
+
+def test_tools_status_rejects_unknown_tool(session):
+    bridge, _registry, _notes = session
+    with pytest.raises(InputValidationError):
+        bridge.dispatch("tools.status", {"tool": "not-a-tool"})
+
+
+def test_tools_provision_submits_a_job(session):
+    bridge, registry, _notes = session
+    job = bridge.dispatch("tools.provision", {"tool": "scrcpy"})
+    assert job["kind"] == "tool_provisioning"
+    assert bridge.manager().handle_for(job["job_id"]).wait(10).value == "succeeded"
+    assert registry.provisioning_service.provisioned
 
 
 def test_mirror_status_serializes_tool_state(session):
