@@ -49,7 +49,7 @@ def _lock_pins() -> dict[str, str]:
 def _declared_direct() -> "list[str]":
     text = PYPROJECT.read_text(encoding="utf-8")
     names: "list[str]" = []
-    for header in ("dependencies", "desktop"):
+    for header in ("dependencies",):
         block = re.search(
             rf"{header} = \[(.*?)\]", text, re.S
         )

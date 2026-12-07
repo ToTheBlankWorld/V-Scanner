@@ -1,9 +1,8 @@
 """Stage 04 bridge-stub tests — headless, no GUI frameworks required.
 
-``AsyncJobBridge`` is driven by a live asyncio loop inside the test process;
-``QtJobBridge`` records dispatcher calls instead of signal emissions. Both
-remain framework-free by design (A-03), which this file also asserts via AST
-(test_jobs_integration.TestLayering).
+``AsyncJobBridge`` is driven by a live asyncio loop inside the test process.
+The bridge stays framework-free by design (A-03), which this file also
+asserts via AST (test_jobs_integration.TestLayering).
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ from typing import Any
 
 import pytest
 
-from ui_desktop.jobs_bridge_qt import QtJobBridge
 from ui_terminal.jobs_bridge_async import AsyncJobBridge, Sentinel
 from vscanner.core.events import (
     JobKind,
@@ -97,59 +95,3 @@ def test_async_bridge_stop_is_idempotent_and_pre_start_safe():
 
 def test_sentinel_is_end_of_stream_only():
     assert Sentinel("x").why == "x"
-
-
-def test_qt_bridge_categories_and_detach():
-    mgr = JobManager()
-    calls: list = []
-    bridge = QtJobBridge(lambda category, event: calls.append((category, event)))
-    bridge.attach(mgr)
-    assert bridge.attached is True
-    with pytest.raises(RuntimeError):
-        bridge.attach(mgr)  # double attach refused
-    handle = mgr.submit(
-        JobKind.APP_LISTING,
-        device_serial="d",
-        params_summary={"kind": "qt"},
-        plan=lambda ctx: ctx.progress(1, 1) or "listed",
-    )
-    assert handle.wait(5) is JobState.SUCCEEDED
-    deadline = time.monotonic() + 5.0
-    while time.monotonic() < deadline and len(calls) < 3:
-        time.sleep(0.005)
-    categories = [c for c, _ in calls]
-    assert categories == ["started", "progress", "terminal"]
-    started_event = calls[0][1]
-    assert isinstance(started_event, JobStartedEvent)
-    assert started_event.device_serial == "d"
-    assert started_event.params_summary == {"kind": "qt"}
-    assert isinstance(calls[1][1], JobProgressEvent)
-    assert calls[1][1].current == 1
-    assert isinstance(calls[2][1], JobTerminalEvent)
-    assert calls[2][1].outcome is JobState.SUCCEEDED
-
-    bridge.detach()
-    assert bridge.attached is False
-    after = len(calls)
-    mgr.submit(JobKind.OTHER, plan=lambda ctx: None).wait(5)
-    deadline = time.monotonic() + 0.5
-    while time.monotonic() < deadline and len(calls) > after:
-        time.sleep(0.005)
-    assert len(calls) == after  # no delivery after detach
-
-
-def test_qt_bridge_dispatcher_failure_is_contained_not_fatal():
-    mgr = JobManager()
-
-    def broken(category, event):
-        raise RuntimeError("dispatcher blew up (e.g. GUI-thread misuse)")
-
-    bridge = QtJobBridge(broken)
-    bridge.attach(mgr)
-    handle = mgr.submit(JobKind.OTHER, plan=lambda ctx: "value")
-    assert handle.wait(5) is JobState.SUCCEEDED  # job never corrupted
-
-
-def test_qt_bridge_requires_callable_dispatcher():
-    with pytest.raises(ValueError):
-        QtJobBridge(dispatcher=None)  # type: ignore[arg-type]

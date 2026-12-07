@@ -105,15 +105,15 @@ export const surfaces: Surface[] = [
   {
     id: 'desktop',
     label: 'Desktop',
-    kicker: 'Windows · PySide6',
+    kicker: 'Windows · Electron',
     title: 'A window built for the whole job',
     copy: 'Device pane, dashboard, scan workspace, findings explorer, reports, monitoring, forensics, mirroring, Doctor and settings. One token file drives the look; status is always a label plus a glyph, never colour alone.',
     points: [
       'Every long action runs as a cancellable job with progress events on the GUI thread.',
       'Findings filter by severity, category and provenance; malformed rows cannot crash the view.',
-      'Packaged as a per-user installer: no admin rights, no Python runtime required.',
+      'Packaged as a per-user NSIS installer: no admin rights, no Python runtime required.',
     ],
-    launch: 'vscanner-desktop',
+    launch: 'V-Scanner.exe',
     frame: 'desktop',
   },
   {

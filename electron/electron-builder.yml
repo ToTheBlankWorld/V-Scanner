@@ -1,0 +1,39 @@
+appId: com.totheblankworld.vscanner
+productName: V-Scanner
+copyright: Copyright © 2026 ToTheBlankWorld
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+extraResources:
+  - from: resources/backend
+    to: backend
+    filter:
+      - "**/*"
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  executableName: V-Scanner
+  artifactName: V-Scanner-${version}-Setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: V-Scanner
+  uninstallDisplayName: V-Scanner
+  deleteAppDataOnUninstall: false

@@ -7,6 +7,29 @@ alpha was a separate owner decision. See
 `docs/vscanner-3/ALPHA_PUBLICATION_RECORD.md` for the artifacts, hashes,
 post-publication corrections (§8) and remaining open conditions.
 
+## Unreleased — Electron desktop
+
+* **Replaced the PySide6 desktop app** (`ui_desktop/`) with an Electron
+  application (`electron/`): React 19, Tailwind CSS v4 and shadcn/ui in the
+  renderer, TypeScript in the main/preload processes, and a hardened window
+  (`contextIsolation`, `sandbox`, no node integration, fixed IPC surface).
+  The published `v3.0.0a0` installer still contains the earlier Qt build.
+* **Added the JSON-RPC bridge** (`vscanner/bridge/`): a line-delimited
+  JSON-RPC 2.0 sidecar over stdio exposing device discovery, profiles,
+  listing/scan/export jobs with live `job.event` notifications, monitoring,
+  gated administration, forensics, mirroring, demo and Doctor. Engine-side
+  session state replaces the per-UI backends.
+* **Kept** the engine (`vscanner/`), the Textual terminal UI (`ui_terminal/`)
+  and the legacy menu CLI (`cli/`).
+* **Packaging moved** from Nuitka + Inno Setup (`packaging_windows/`) to
+  `electron-builder` NSIS with a Nuitka-compiled engine sidecar
+  (`packaging_backend/`); see `scripts/build-windows.ps1`.
+* **Dependencies:** removed PySide6 from the desktop extra and the lock file;
+  the Electron toolchain lives in `electron/package.json`.
+* **Tests:** the Qt desktop and Inno packaging suites were removed with their
+  code; bridge protocol/session/method tests and renderer Vitest suites were
+  added.
+
 ## 3.0.0a0 — alpha pre-release (published 2026-11-28)
 
 Published as a GitHub **pre-release**:

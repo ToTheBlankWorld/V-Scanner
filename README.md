@@ -78,7 +78,7 @@ companion APK and a checksum file:
 
 | Artifact | File | What it is | Notes |
 |---|---|---|---|
-| 🪟 **Windows installer** | `V-Scanner-3.0.0a0-Setup.exe` | The 3.0 desktop app (PySide6) | Per-user install, no admin, **unsigned** |
+| 🪟 **Windows installer** | `V-Scanner-3.0.0a0-Setup.exe` | The published 3.0 desktop app (pre-Electron build) | Per-user install, no admin, **unsigned** |
 | 📱 **Android companion** | `V-Scanner-Android-1.0.0.apk` | Legacy Privacy Guardian app | Separate codebase, sideload only, alpha-signed |
 | 🔐 **Checksums** | `SHA256SUMS.txt` | SHA-256 for every asset | Verify before running |
 
@@ -110,13 +110,14 @@ match, delete the file. The full guide is
 
 | Surface | Start it | Best for |
 |---|---|---|
-| 🖥️ **Desktop** (PySide6) | Installed `V-Scanner.exe`, or `vscanner-desktop` from source | The full workflow: device pane, scan workspace, findings, reports, monitoring, forensics, mirroring, Doctor |
+| 🖥️ **Desktop** (Electron) | Installed `V-Scanner.exe`, or `npm run dev` in `electron/` | The full workflow: device pane, scan workspace, findings, reports, monitoring, forensics, mirroring, Doctor |
 | ⌨️ **Terminal** (Textual) | `vscanner-tui` | Keyboard-first work, SSH-to-local shells, machines where a GUI is not the point |
 | 💻 **Menu CLI** (legacy-compatible) | `python cli/main.py` | The original menu flow and scriptable `list` / `analyze` / `demo` commands |
 
 All three call the same typed engine and produce the same report bytes. The
-desktop and terminal surfaces are presentation layers; the legacy CLI is a
-compatibility shim over the same services.
+Electron desktop app talks to the engine through a JSON-RPC sidecar
+(`vscanner/bridge/`), the terminal surface uses the engine in-process, and the
+legacy CLI is a compatibility shim over the same services.
 
 ## ⚙️ How a scan works
 
@@ -155,21 +156,23 @@ regression-locked by the test suite.
 
 ## 📊 Quality gates
 
-Measured on the publication working tree (2026-11-28). The Stage 16
+Measured on the Electron-migration working tree (2026-12-07). The Stage 16
 release-candidate record is retained separately in
-[`docs/vscanner-3/`](docs/vscanner-3/).
+[`docs/vscanner-3/`](docs/vscanner-3/); rows about the published alpha
+describe that release, not this branch.
 
 | Gate | Result | Reading |
 |---|---|---|
-| 🧪 Test suite | **992 passed** | 2 honest privilege skips · exit 0 |
-| 📈 Coverage | **75%** | 13,936 statements measured |
-| 🧠 Types | **mypy clean** | 134 source files |
+| 🧪 Test suite | **675 passed** | Python suite · device-free · 0 failed |
+| 🖥️ Renderer tests | **14 passed** | Vitest (React components + job-event store) |
+| 📈 Coverage | **66%** | 9,444 statements measured (Python; the Qt desktop code was removed) |
+| 🧠 Types | **mypy clean** | 105 source files (engine, TUI, bridge, tests) |
 | 🧹 Lint | **ruff clean** | all checks passed |
-| 📦 Windows package | **built** | Nuitka standalone + per-user Inno Setup installer |
+| 📦 Windows package | **built** | Electron shell + Nuitka-compiled engine sidecar · per-user NSIS installer (unsigned) |
 | 📱 Android companion | **built & signed** | legacy Privacy Guardian APK · crash fixed after emulator pass |
 | 🤖 Device pass | **emulator** | Android 16 emulator: install, scan and Guardian verified; no physical device |
 | 🔏 Code signature | **none** | unsigned Windows build; SmartScreen will warn |
-| 🚀 Publication | **alpha pre-release** | `v3.0.0a0`, owner-authorized, marked pre-release |
+| 🚀 Publication | **alpha pre-release** | `v3.0.0a0` (published installer predates the Electron desktop) |
 | 📄 License | **MIT** | [`LICENSE`](LICENSE) added after publication |
 
 The stable-release verdict is still **NOT READY**: the open conditions are a
@@ -190,8 +193,12 @@ cd V-Scanner
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 
-pip install -e ".[desktop,dev]"
-python -m ui_desktop --smoke
+pip install -e ".[dev]"
+
+# Electron desktop (Node 20+):
+cd electron
+npm install
+npm run dev
 ```
 
 Run the device-free suite:
@@ -214,21 +221,23 @@ npm run deploy   # publish to the gh-pages branch
 
 Rebuild the Windows artifacts (maintainers):
 
-```bash
-python -m packaging_windows.build_windows
+```powershell
+powershell -File scripts/build-windows.ps1
 ```
 
-See [`packaging_windows/README.md`](packaging_windows/README.md) for the Nuitka
-+ Inno Setup prerequisites and the exact toolchain versions.
+This compiles the Python bridge with Nuitka (`packaging_backend/`), builds the
+Electron renderer, and produces the per-user NSIS installer with
+electron-builder. See [`electron/README.md`](electron/README.md) for the
+Node, Nuitka and Python prerequisites.
 
 ## 🗂️ Repository layout
 
 ```text
 vscanner/              Typed engine: models, errors, redaction, paths, services
-ui_desktop/            PySide6 desktop application
+electron/              Electron desktop app (React 19 + Tailwind v4 + shadcn/ui)
 ui_terminal/           Textual terminal UI
 cli/                   Legacy-compatible menu CLI and Click commands
-packaging_windows/     Nuitka standalone build + Inno Setup installer
+packaging_backend/     Nuitka compile of the JSON-RPC engine sidecar
 android/               Legacy Privacy Guardian companion (separate codebase)
 site/                  React/Vite project site (single-file build)
 tests/                 Device-free test suite and release-doc contracts

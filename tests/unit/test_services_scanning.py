@@ -327,3 +327,36 @@ class TestInventoryService:
 
         with pytest.raises(AdbCommandError):
             service.list_packages()
+
+
+class TestDeepScanByteFetch:
+    """The APK fetch must hand adb one argv element, never a shell-quoted
+    string: ``exec-out`` does not run a device shell on every adb version, so
+    quotes become part of the filename and the fetch would silently return
+    the shell's error text as "APK bytes" (found on a real emulator)."""
+
+    class _Transport:
+        def __init__(self) -> None:
+            self.byte_calls: list = []
+
+        def run_text(self, cmd, timeout: float = 30.0):
+            from types import SimpleNamespace
+
+            return SimpleNamespace(
+                stdout="package:/data/app/x==/base.apk\n", stderr="",
+                returncode=0)
+
+        def run_bytes(self, cmd, timeout: float = 30.0) -> bytes:
+            self.byte_calls.append(list(cmd))
+            return b"\x00token=abcdef123456\x00http://example.com/api\x00"
+
+    def test_apk_path_is_one_argv_element_without_shell_quotes(self):
+        from vscanner.services.scanning.deep_scan import DeepScanService
+
+        transport = self._Transport()
+        result = DeepScanService(transport).scan("com.example.app")
+        assert transport.byte_calls == [
+            ["exec-out", "cat", "/data/app/x==/base.apk"]
+        ]
+        assert result.apk_path == "/data/app/x==/base.apk"
+        assert result.string_count > 0

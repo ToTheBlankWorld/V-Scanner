@@ -11,7 +11,7 @@ export function Architecture() {
           index="06"
           eyebrow="Anatomy"
           title="One engine underneath, three replaceable fronts."
-          sub="Dependencies point one way: interfaces call services, services call the core, and nothing calls back. That is what lets a PySide6 window, a Textual screen and a legacy menu share identical behaviour."
+          sub="Dependencies point one way: interfaces call services, services call the core, and nothing calls back. That is what lets an Electron window, a Textual screen and a legacy menu share identical behaviour."
         />
 
         <div className="arch-grid">
@@ -24,7 +24,7 @@ export function Architecture() {
             <div className="arch-row arch-row-surfaces">
               <div className="arch-box arch-box-surface">
                 <strong>Desktop</strong>
-                <span>PySide6 · Qt Widgets</span>
+                <span>Electron · React</span>
               </div>
               <div className="arch-box arch-box-surface">
                 <strong>Terminal</strong>

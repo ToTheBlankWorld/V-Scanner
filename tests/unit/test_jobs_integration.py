@@ -459,7 +459,6 @@ VSCANNER_ROOT = Path(__file__).resolve().parents[2] / "vscanner"
 CLI_ROOT = Path(__file__).resolve().parents[2] / "cli"
 UI_ROOTS = [
     Path(__file__).resolve().parents[2] / "ui_terminal",
-    Path(__file__).resolve().parents[2] / "ui_desktop",
 ]
 
 
@@ -493,19 +492,15 @@ class TestLayering:
                     text = (node.module or "") if isinstance(node, ast.ImportFrom) else ""
                     if isinstance(node, ast.Import):
                         text = " ".join(alias.name for alias in node.names)
-                    assert "ui_terminal" not in text and "ui_desktop" not in text, path
+                    assert "ui_terminal" not in text, path
 
     def test_bridge_stubs_import_no_gui_frameworks(self):
-        """Layering guards for the GUI frameworks (Stage 09 evolution of
-        the Stage 04 stub rule): ui_terminal renders with Textual/Rich and
-        MUST NOT use Qt or other GUI frameworks; ui_desktop renders with
-        PySide6/Qt Widgets (ARCHITECTURE_DECISIONS T-04) and MUST NOT use
-        any other GUI framework or the terminal stack."""
+        """Layering guard: ui_terminal renders with Textual/Rich and MUST
+        NOT use Qt or other GUI frameworks. (The desktop surface is now an
+        Electron renderer in electron/ and contains no Python.)"""
         forbidden_everywhere = ("tkinter", "streamlit", "flask")
         forbidden_in_terminal = forbidden_everywhere + ("PySide6",)
-        forbidden_in_desktop = forbidden_everywhere + ("textual", "rich")
-        forbidden_by_root = {UI_ROOTS[0]: forbidden_in_terminal,
-                             UI_ROOTS[1]: forbidden_in_desktop}
+        forbidden_by_root = {UI_ROOTS[0]: forbidden_in_terminal}
         for root, forbidden in forbidden_by_root.items():
             for path in _iter_py(root):
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

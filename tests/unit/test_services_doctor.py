@@ -6,7 +6,6 @@ import pytest
 
 from vscanner.core.models import ToolId, ToolState, ToolStatusReflected
 from vscanner.services.doctor import (
-    DESKTOP_REQUIRED_PACKAGES,
     RUNTIME_PACKAGES,
     PackageStatus,
     check_tool_status,
@@ -73,11 +72,6 @@ class TestFrozenRuntimeHonesty:
         from vscanner.services.doctor import is_frozen
 
         assert is_frozen() is False
-
-    def test_desktop_required_packages_matches_engine_truth(self):
-        # F-1 truth embed: the desktop packaged surface's only third-party
-        # runtime import is jinja2 (reports); rich/click serve the CLI.
-        assert DESKTOP_REQUIRED_PACKAGES == ("jinja2",)
 
     def test_frozen_probe_uses_the_real_import_machinery(
             self, monkeypatch):

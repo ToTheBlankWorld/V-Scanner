@@ -280,8 +280,13 @@ class DeepScanService:
                 {"apk_path_present": True},
             )
         try:
+            # argv element, not a shell string: ``exec-out`` executes the
+            # command directly on many adb versions (quotes would become
+            # part of the filename and the fetch would "succeed" with the
+            # shell's error text as payload). The path was already checked
+            # for shell-unsafe characters above.
             data = self._transport.run_bytes(
-                ("exec-out", "cat", f"'{apk_path}'"), timeout=self._apk_timeout)
+                ("exec-out", "cat", apk_path), timeout=self._apk_timeout)
         except Exception as exc:
             raise DeepScanUnavailable(
                 f"APK byte fetch failed: {type(exc).__name__}",
