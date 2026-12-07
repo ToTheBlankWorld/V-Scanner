@@ -83,19 +83,28 @@ class TestFrozenRuntimeHonesty:
 
         def fake_import(name, *args, **kwargs):
             probed.append(name)
-            if name in ("rich", "click"):
-                # simulated Nuitka frozen importer: not compiled into the
-                # desktop executable at all
-                raise ModuleNotFoundError(f"No module named {name!r}")
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr(importlib, "import_module", fake_import)
         monkeypatch.setattr(doctor_mod, "is_frozen", lambda: True)
         report = collect_dependency_report()
-        # the frozen probe went through the import machinery, not find_spec
-        assert set(probed) == set(RUNTIME_PACKAGES)
+        # the frozen probe went through the import machinery, not find_spec,
+        # and only for the packages the packaged sidecar actually ships
+        assert set(probed) == set(doctor_mod.ENGINE_REQUIRED_PACKAGES)
         by_name = {p.name: p.installed for p in report.packages}
-        assert by_name == {"rich": False, "click": False, "jinja2": True}
+        assert by_name == {"jinja2": True}
+
+    def test_frozen_report_never_flags_surface_only_packages(
+            self, monkeypatch):
+        import vscanner.services.doctor as doctor_mod
+
+        monkeypatch.setattr(doctor_mod, "is_frozen", lambda: True)
+        report = collect_dependency_report()
+        names = {p.name for p in report.packages}
+        assert names == {"jinja2"}
+        assert not (names & {"rich", "click"})
+        assert report.all_packages_present is True
+        assert any("terminal UI" in note for note in report.notes)
 
     def test_frozen_report_explicitly_names_the_frozen_state(
             self, monkeypatch):
