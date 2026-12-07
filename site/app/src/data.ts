@@ -283,11 +283,11 @@ export interface Gate {
 }
 
 export const gates: Gate[] = [
-  { label: 'Test suite', value: '992 passed', note: '2 honest privilege skips · exit 0', state: 'pass' },
-  { label: 'Coverage', value: '75%', note: '13,936 statements measured', state: 'pass' },
-  { label: 'Types', value: 'mypy clean', note: '134 source files', state: 'pass' },
+  { label: 'Test suite', value: '696 passed', note: '682 engine + 14 renderer · device-free', state: 'pass' },
+  { label: 'Coverage', value: '66%', note: '9,444 statements measured', state: 'pass' },
+  { label: 'Types', value: 'mypy clean', note: '105 source files', state: 'pass' },
   { label: 'Lint', value: 'ruff clean', note: 'all checks passed', state: 'pass' },
-  { label: 'Windows package', value: 'built', note: 'Nuitka standalone + per-user installer', state: 'caution' },
+  { label: 'Windows package', value: 'built', note: 'Electron shell + Nuitka engine sidecar · per-user NSIS installer', state: 'caution' },
   { label: 'Android APK', value: 'built & signed', note: 'legacy Privacy Guardian · crash fixed after emulator pass', state: 'caution' },
   { label: 'Device pass', value: 'emulator', note: 'Android 16 emulator · physical device still open', state: 'caution' },
   { label: 'Code signature', value: 'none', note: 'unsigned build, SmartScreen will warn', state: 'caution' },
@@ -341,6 +341,7 @@ export const docs: DocEntry[] = [
 ]
 
 export const navItems = [
+  { id: 'screens', label: 'Screens' },
   { id: 'findings', label: 'Findings' },
   { id: 'surfaces', label: 'Surfaces' },
   { id: 'pipeline', label: 'Pipeline' },

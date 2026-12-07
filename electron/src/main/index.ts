@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 
 import { EngineBackend } from './backend'
+import { captureScreens } from './capture'
 import { registerIpc } from './ipc'
 
 const backend = new EngineBackend()
@@ -45,6 +46,13 @@ function createWindow(): BrowserWindow {
     if (devUrl && url.startsWith(devUrl)) return
     event.preventDefault()
   })
+
+  if (process.env.VSCANNER_CAPTURE_DIR) {
+    // dev-only screenshot harness (never active in a packaged build)
+    window.webContents.once('did-finish-load', () => {
+      void captureScreens(window)
+    })
+  }
 
   if (process.env.ELECTRON_RENDERER_URL) {
     void window.loadURL(process.env.ELECTRON_RENDERER_URL)

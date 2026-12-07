@@ -151,6 +151,7 @@ export function AppShell() {
                     <button
                       key={section.id}
                       type="button"
+                      data-section={section.id}
                       onClick={() => setActive(section.id)}
                       aria-current={isActive ? 'page' : undefined}
                       className={

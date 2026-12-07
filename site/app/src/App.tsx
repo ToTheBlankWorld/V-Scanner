@@ -7,6 +7,7 @@ import { Honesty } from './components/Honesty'
 import { Nav } from './components/Nav'
 import { Pipeline } from './components/Pipeline'
 import { Release } from './components/Release'
+import { Screens } from './components/Screens'
 import { Surfaces } from './components/Surfaces'
 import { Workbench } from './components/Workbench'
 
@@ -19,6 +20,7 @@ export function App() {
       <Nav />
       <main>
         <Hero />
+        <Screens />
         <Findings />
         <Surfaces />
         <Pipeline />

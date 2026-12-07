@@ -8,7 +8,7 @@ export function Architecture() {
     <section className="section section-tint" id="architecture">
       <div className="container">
         <SectionHead
-          index="06"
+          index="07"
           eyebrow="Anatomy"
           title="One engine underneath, three replaceable fronts."
           sub="Dependencies point one way: interfaces call services, services call the core, and nothing calls back. That is what lets an Electron window, a Textual screen and a legacy menu share identical behaviour."
