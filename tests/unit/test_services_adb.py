@@ -104,20 +104,39 @@ class TestSubprocessAdbClientByteSafety:
         def boom(*args, **kwargs):
             raise FileNotFoundError("nope")
 
-        monkeypatch.setattr(subprocess, "run", boom)
+        monkeypatch.setattr(subprocess, "Popen", boom)
         client = SubprocessAdbClient(adb_path="definitely/not/adb")
         with pytest.raises(AdbNotAvailable):
             client.run_text(["devices"])
 
     def test_timeout_maps_to_typed_command_error(self, monkeypatch):
-        def boom(*args, **kwargs):
-            raise subprocess.TimeoutExpired(cmd="adb devices", timeout=0.01)
+        import io
 
-        monkeypatch.setattr(subprocess, "run", boom)
+        class HangingProcess:
+            """A child that never closes its pipe, even after kill()."""
+
+            def __init__(self, *args, **kwargs):
+                self.killed = False
+                self.stdout = io.BytesIO(b"")
+                self.stderr = io.BytesIO(b"")
+
+            def communicate(self, timeout=None):
+                raise subprocess.TimeoutExpired(cmd="adb devices", timeout=timeout)
+
+            def kill(self):
+                self.killed = True
+
+            def wait(self, timeout=None):
+                return 0
+
+        process = HangingProcess()
+        monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: process)
         client = SubprocessAdbClient(adb_path="adb")
         with pytest.raises(AdbCommandError) as exc_info:
             client.run_text(["devices"], timeout=0.01)
         assert exc_info.value.timeout is True
+        # the hard timeout killed the child and did not block on its pipe
+        assert process.killed is True
 
     def test_stderr_excerpt_redacted_in_command_error(self):
         from vscanner.core.errors import AdbCommandError as ACE
@@ -181,17 +200,29 @@ class TestDirectoryShapedAdbPath:
         assert check_adb_valid(str(tmp_path / "no-such-path")) is False
         assert check_adb_valid("") is False
 
+    def _make_copied_interpreter_launchable(self, monkeypatch) -> None:
+        """A copied ``python.exe`` still needs its runtime DLLs.
+
+        The interpreter's own directory holds ``python3XX.dll``; putting the
+        base prefix on PATH keeps this test about *path resolution* rather
+        than about how the host Python happens to be installed.
+        """
+        monkeypatch.setenv(
+            "PATH", str(sys.base_prefix) + os.pathsep + os.environ.get("PATH", ""))
+
     def test_client_launches_the_resolved_executable_for_real(
-            self, tmp_path):
+            self, tmp_path, monkeypatch):
         # REAL child process: a directory-shaped path whose adb.exe is a
         # genuine (copied) interpreter proves the resolution end-to-end
+        self._make_copied_interpreter_launchable(monkeypatch)
         tools = self._tools_dir(tmp_path, with_executable=True)
         client = SubprocessAdbClient(adb_path=str(tools))
         assert client.adb_path == str(tools / self._exe_name())
         result = client.run_text(["-c", "import sys; sys.exit(0)"])
         assert result.returncode == 0
 
-    def test_spaced_and_non_ascii_directory_launches(self, tmp_path):
+    def test_spaced_and_non_ascii_directory_launches(self, tmp_path, monkeypatch):
+        self._make_copied_interpreter_launchable(monkeypatch)
         tools = tmp_path / "ADB Tools — café élex 平台工具"
         tools.mkdir()
         shutil.copyfile(sys.executable, tools / self._exe_name())
@@ -216,7 +247,7 @@ class TestDirectoryShapedAdbPath:
         def boom(*args, **kwargs):
             raise PermissionError(5, "Access is denied")
 
-        monkeypatch.setattr(subprocess, "run", boom)
+        monkeypatch.setattr(subprocess, "Popen", boom)
         client = SubprocessAdbClient(adb_path="some/locked/adb.exe")
         with pytest.raises(AdbNotAvailable):
             client.run_text(["devices"])

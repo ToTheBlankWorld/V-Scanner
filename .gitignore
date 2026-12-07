@@ -167,3 +167,16 @@ ehthumbs.db
 *.avi
 *.mkv
 *.iso
+
+# ==============================
+
+# Electron desktop
+
+# ==============================
+
+electron/out/
+electron/release/
+electron/resources/backend/
+
+# Agent/tooling session state
+.zcode/

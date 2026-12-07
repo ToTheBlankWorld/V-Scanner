@@ -1,6 +1,6 @@
 """One-shot generator for requirements-lock.txt (release readiness phase).
 
-Reads the direct dependencies from pyproject.toml (runtime + desktop extra),
+Reads the direct runtime dependencies from pyproject.toml,
 resolves the full transitive closure from the currently installed environment
 (the one that produced the verified release artifacts), and writes exact pins.
 
@@ -15,13 +15,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 pyproject = (REPO / "pyproject.toml").read_text(encoding="utf-8")
 dep = re.search(r"dependencies = \[(.*?)\]", pyproject, re.S).group(1)
-desk = re.search(r"desktop = \[(.*?)\]", pyproject, re.S).group(1)
 direct: list[str] = []
-for block in (dep, desk):
-    for line in block.splitlines():
-        line = line.split("#")[0].strip().strip(",")
-        if line:
-            direct.append(line.strip().strip('"').strip())
+for line in dep.splitlines():
+    line = line.split("#")[0].strip().strip(",")
+    if line:
+        direct.append(line.strip().strip('"').strip())
 print("direct deps declared:", direct)
 
 

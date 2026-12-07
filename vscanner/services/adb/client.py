@@ -58,6 +58,63 @@ class AdbClientProtocol(Protocol):
         ...
 
 
+def _capture(argv: list, timeout: float, *, text: bool):
+    """Run ``argv`` with a HARD timeout and never block on inherited pipes.
+
+    ``subprocess.run(timeout=...)`` kills the direct child on timeout and
+    then waits for its pipes to close. An adb client's device-side/adb-server
+    descendants can inherit those handles, so that wait can outlive the kill
+    by minutes or forever (observed on an emulator during a large APK fetch).
+    Here the second wait is bounded too: after it expires the pipe handles are
+    closed and the call raises the typed timeout error regardless.
+    """
+    popen_kwargs: dict = {
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+    }
+    if text:
+        popen_kwargs.update(text=True, encoding="utf-8", errors="replace")
+    try:
+        process = subprocess.Popen(argv, **popen_kwargs)
+    except FileNotFoundError as exc:
+        raise AdbNotAvailable(
+            f"ADB executable not found or not launchable: {argv[0]}") from exc
+    except OSError as exc:
+        # The OS refused process creation outright (e.g. WinError 5 on a
+        # directory-shaped or blocked executable) - typed, never a raw
+        # PermissionError reaching UI banners (F-2 finding).
+        raise AdbNotAvailable(
+            f"ADB executable launch refused by the operating system: "
+            f"{argv[0]} ({exc})") from exc
+    command_text = " ".join(str(part) for part in argv[1:])
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        process.kill()
+        try:
+            process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            # The descendant-held pipe outlived the kill: abandon it instead
+            # of hanging the worker (the device-side read is already dead
+            # from our side).
+            for stream in (process.stdout, process.stderr):
+                try:
+                    if stream is not None:
+                        stream.close()
+                except OSError:
+                    pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+        raise AdbCommandError(
+            f"ADB command timed out after {timeout}s: {command_text}",
+            cmd=tuple(argv[1:]),
+            timeout=True,
+        ) from exc
+    return process.returncode, stdout, stderr
+
+
 class SubprocessAdbClient(AdbClientProtocol):
     """Argument-list ADB subprocess adapter (the production transport)."""
 
@@ -74,71 +131,25 @@ class SubprocessAdbClient(AdbClientProtocol):
 
     def run_text(self, cmd: Sequence[str], timeout: float = DEFAULT_TIMEOUT) -> AdbResult:
         argv = self._full(cmd)
-        try:
-            completed = subprocess.run(
-                argv,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",  # device streams may contain garbage bytes
-                timeout=timeout,
-                check=False,
-            )
-        except FileNotFoundError as exc:
-            raise AdbNotAvailable(
-                f"ADB executable not found or not launchable: {self.adb_path}"
-            ) from exc
-        except OSError as exc:
-            # The OS refused process creation outright (e.g. WinError 5 on a
-            # directory-shaped or blocked executable) — typed, never a raw
-            # PermissionError reaching UI banners (F-2 finding).
-            raise AdbNotAvailable(
-                f"ADB executable launch refused by the operating system: "
-                f"{self.adb_path} ({exc})") from exc
-        except subprocess.TimeoutExpired as exc:
-            raise AdbCommandError(
-                f"ADB command timed out after {timeout}s: {' '.join(argv[1:])}",
-                cmd=tuple(argv[1:]),
-                timeout=True,
-            ) from exc
+        returncode, stdout, stderr = _capture(argv, timeout, text=True)
         return AdbResult(
-            stdout=completed.stdout or "",
-            stderr=completed.stderr or "",
-            returncode=completed.returncode,
+            stdout=stdout or "",
+            stderr=stderr or "",
+            returncode=returncode,
         )
 
     def run_bytes(self, cmd: Sequence[str], timeout: float = DEFAULT_TIMEOUT) -> bytes:
         # Byte-safe mode: stdout captured raw (no decoding → no byte loss).
         argv = self._full(cmd)
-        try:
-            completed = subprocess.run(
-                argv,
-                capture_output=True,
-                timeout=timeout,
-                check=False,
-            )
-        except FileNotFoundError as exc:
-            raise AdbNotAvailable(
-                f"ADB executable not found or not launchable: {self.adb_path}"
-            ) from exc
-        except OSError as exc:
-            raise AdbNotAvailable(
-                f"ADB executable launch refused by the operating system: "
-                f"{self.adb_path} ({exc})") from exc
-        except subprocess.TimeoutExpired as exc:
+        returncode, stdout, stderr = _capture(argv, timeout, text=False)
+        if returncode != 0:
             raise AdbCommandError(
-                f"ADB command timed out after {timeout}s: {' '.join(argv[1:])}",
+                f"exec-out command failed (rc={returncode})",
                 cmd=tuple(argv[1:]),
-                timeout=True,
-            ) from exc
-        if completed.returncode != 0:
-            raise AdbCommandError(
-                f"exec-out command failed (rc={completed.returncode})",
-                cmd=tuple(argv[1:]),
-                returncode=completed.returncode,
-                stderr_excerpt=(completed.stderr or b"").decode("utf-8", errors="replace"),
+                returncode=returncode,
+                stderr_excerpt=(stderr or b"").decode("utf-8", errors="replace"),
             )
-        return completed.stdout or b""
+        return stdout or b""
 
 
 def build_adb_command(adb_path: str, cmd: Sequence[str], serial: Optional[str] = None) -> list:
