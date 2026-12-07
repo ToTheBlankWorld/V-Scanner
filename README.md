@@ -163,7 +163,7 @@ describe that release, not this branch.
 
 | Gate | Result | Reading |
 |---|---|---|
-| 🧪 Test suite | **675 passed** | Python suite · device-free · 0 failed |
+| 🧪 Test suite | **681 passed** | Python suite · device-free · 0 failed |
 | 🖥️ Renderer tests | **14 passed** | Vitest (React components + job-event store) |
 | 📈 Coverage | **66%** | 9,444 statements measured (Python; the Qt desktop code was removed) |
 | 🧠 Types | **mypy clean** | 105 source files (engine, TUI, bridge, tests) |

@@ -83,8 +83,16 @@ class FakeForensics:
 
 
 class FakeProvisioning:
+    def __init__(self) -> None:
+        self.provisioned: list = []
+
     def tool_status(self, tool: ToolId) -> ToolStatusReflected:
         return ToolStatusReflected(tool=tool, state=ToolState.NOT_FOUND)
+
+    def provision_tool(self, tool: ToolId, version=None, progress=None,
+                       context=None) -> ToolStatusReflected:
+        self.provisioned.append(tool)
+        return self.tool_status(tool)
 
 
 class FakeMirror:

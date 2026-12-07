@@ -76,6 +76,19 @@ DEFAULT_MANIFEST = ToolManifest(entries=tuple(
         archive_format="zip",
     )
     for plat, url in _PLATFORM_TOOLS_URLS.items()
+) + tuple(
+    # scrcpy has no pinned URL/digest: the entry exists so provisioning knows
+    # the archive format, and the actual asset is resolved from the live
+    # GitHub release API (R-11: never invent a fallback URL).
+    ToolSpec(
+        tool=ToolId.SCRCPY,
+        platform_os=plat,
+        arch=None,
+        download_url=None,
+        sha256=None,
+        archive_format="zip" if plat == "windows" else "tar.gz",
+    )
+    for plat in ("windows", "darwin", "linux")
 ))
 
 # Special-case: darwin platform-tools are also distributed as .zip (Google

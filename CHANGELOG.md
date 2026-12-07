@@ -29,6 +29,14 @@ post-publication corrections (§8) and remaining open conditions.
 * **Tests:** the Qt desktop and Inno packaging suites were removed with their
   code; bridge protocol/session/method tests and renderer Vitest suites were
   added.
+* **scrcpy is now provisionable and validated:** a found scrcpy is launch-
+  probed (`scrcpy --version`) instead of being permanently "unvalidated",
+  the shipped manifest carries a per-platform scrcpy entry (archive format
+  only - the URL still comes from the live release API, never an invented
+  fallback), and the default opener sends a User-Agent because GitHub's API
+  rejects `Python-urllib`. The bridge exposes `tools.status` /
+  `tools.provision`, and the desktop Mirroring screen can provision or
+  re-validate the tool with live download progress.
 
 ## 3.0.0a0 — alpha pre-release (published 2026-11-28)
 

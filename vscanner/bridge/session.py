@@ -96,8 +96,10 @@ class BridgeSession:
         registry_factory: Optional[Callable[[str], Any]] = None,
         history_store: Optional[ScanHistoryStore] = None,
         job_manager: Optional[JobManager] = None,
+        provisioning_factory: Optional[Callable[[], Any]] = None,
     ) -> None:
         self._config = config_service
+        self._provisioning_factory = provisioning_factory
         self._notify: Notifier = notify or (lambda payload: None)
         self._registry_factory = registry_factory or (lambda path: ServiceRegistry(path))
         self._registry_obj: Optional[Any] = None
@@ -134,6 +136,8 @@ class BridgeSession:
             "forensics.case_create": self._forensics_case_create,
             "forensics.load_case": self._forensics_load_case,
             "forensics.op": self._forensics_op,
+            "tools.status": self._tools_status,
+            "tools.provision": self._tools_provision,
             "mirror.status": self._mirror_status,
             "mirror.launch": self._mirror_launch,
             "mirror.list": self._mirror_list,
@@ -639,6 +643,32 @@ class BridgeSession:
     # methods: mirroring
     # ------------------------------------------------------------------ #
 
+    def _provisioning_service(self) -> Any:
+        """Tool status/provisioning face, independent of the device binding
+        (the tools tree is a host concern; no adb path is required)."""
+        if self._provisioning_factory is not None:
+            return self._provisioning_factory()
+        from vscanner.core.paths import tools_dir
+        from vscanner.services.tools.manifest import DEFAULT_MANIFEST
+        from vscanner.services.tools.provisioning import ToolProvisioningService
+
+        return ToolProvisioningService(tools_dir(), manifest=DEFAULT_MANIFEST)
+
+    def _tools_status(self, params: dict) -> dict:
+        tool = _tool_id(params.get("tool"))
+        return model_to_dict(self._provisioning_service().tool_status(tool))
+
+    def _tools_provision(self, params: dict) -> dict:
+        tool = _tool_id(params.get("tool"))
+        from vscanner.services.orchestration import tool_provisioning_plan
+
+        plan = tool_provisioning_plan(self._provisioning_service(), tool)
+        handle = self.manager().submit(
+            JobKind.TOOL_PROVISIONING, device_serial=None, plan=plan,
+            params_summary={"tool": tool.value},
+        )
+        return _job_payload(handle)
+
     def _mirror_service(self, serial: str) -> Any:
         cached = self._mirror_clients.get(serial)
         if cached is None:
@@ -708,6 +738,18 @@ class BridgeSession:
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
+
+def _tool_id(raw: Any) -> ToolId:
+    if isinstance(raw, ToolId):
+        return raw
+    try:
+        return ToolId(str(raw))
+    except ValueError as exc:
+        raise InputValidationError(
+            "tool must be 'adb' or 'scrcpy'",
+            {"field": "tool", "value": str(raw)},
+        ) from exc
+
 
 def _require_serial(params: Mapping[str, Any]) -> str:
     serial = params.get("serial")

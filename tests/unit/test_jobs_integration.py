@@ -339,7 +339,12 @@ def _provisioning_service(tools_dir: Path, responses):
 
 
 class TestProvisioningThroughJobs:
-    def test_provisioning_job_success_with_byte_progress(self, tmp_path):
+    def test_provisioning_job_success_with_byte_progress(self, tmp_path, monkeypatch):
+        # the fixture exe is not launchable; the probe semantics have their
+        # own tests in test_services_tools.TestScrcpyValidation
+        monkeypatch.setattr(
+            "vscanner.services.tools.provisioning.check_scrcpy_valid",
+            lambda path: True)
         events: list = []
         mgr = JobManager()
         mgr.subscribe(events.append)
@@ -356,7 +361,7 @@ class TestProvisioningThroughJobs:
         assert progresses and progresses[-1].unit == "bytes"
         assert progresses[-1].current > 0
         terminals = [e for e in events if isinstance(e, JobTerminalEvent)]
-        assert terminals[-1].result.state in (ToolState.FOUND_UNVALIDATED, ToolState.VALIDATED)
+        assert terminals[-1].result.state is ToolState.VALIDATED
         assert (tools / "scrcpy" / "scrcpy.exe").exists()
         staging = tools / ".staging"
         assert not any(staging.iterdir())  # staged artifacts drained
