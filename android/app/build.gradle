@@ -5,6 +5,17 @@ plugins {
     id 'com.google.dagger.hilt.android'
 }
 
+// Release signing is opt-in via gitignored local.properties
+// (release.storeFile / release.storePassword / release.keyAlias /
+// release.keyPassword). Without them the release build stays unsigned,
+// which is the correct behaviour for public CI/fresh clones.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localProps.load(localPropsFile.newDataInputStream())
+}
+def releaseStoreFile = localProps.getProperty('release.storeFile') ?: ''
+
 android {
     namespace 'com.vsecurity.scanner'
     compileSdk 35
@@ -22,8 +33,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseStoreFile) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword localProps.getProperty('release.storePassword')
+                keyAlias localProps.getProperty('release.keyAlias')
+                keyPassword localProps.getProperty('release.keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseStoreFile) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
