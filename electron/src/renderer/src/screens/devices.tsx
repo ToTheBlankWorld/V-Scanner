@@ -1,6 +1,4 @@
 import {
-  ChevronLeft,
-  ChevronRight,
   ListTree,
   RefreshCw,
   Smartphone,
@@ -18,6 +16,19 @@ import {
 } from '@renderer/components/common'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@renderer/components/ui/input-group'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@renderer/components/ui/pagination'
+import { Search } from 'lucide-react'
 import { Progress } from '@renderer/components/ui/progress'
 import { Switch } from '@renderer/components/ui/switch'
 import {
@@ -261,15 +272,20 @@ export function DevicesScreen() {
         <ErrorNote message={listingError} />
 
         <div className="mb-3 flex items-center gap-2">
-          <Input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setPage(0)
-            }}
-            placeholder="Filter by package or label…"
-            className="h-8 max-w-xs text-xs"
-          />
+          <InputGroup className="h-8 max-w-xs">
+            <InputGroupAddon align="inline-start">
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setPage(0)
+              }}
+              placeholder="Filter by package or label…"
+              className="text-xs"
+            />
+          </InputGroup>
           <span className="text-[11px] text-muted-foreground">
             {filtered.length} app{filtered.length === 1 ? '' : 's'}
           </span>
@@ -312,28 +328,40 @@ export function DevicesScreen() {
                 ))}
               </TableBody>
             </Table>
-            <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
               <span>
                 Page {currentPage + 1} of {pageCount}
               </span>
-              <div className="flex gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage === 0}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  <ChevronLeft className="size-3.5" /> Prev
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={currentPage >= pageCount - 1}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  Next <ChevronRight className="size-3.5" />
-                </Button>
-              </div>
+              <Pagination className="mx-0 w-auto justify-end">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setPage(currentPage - 1)
+                      }}
+                      className={
+                        currentPage === 0 ? 'pointer-events-none opacity-40' : undefined
+                      }
+                    />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setPage(currentPage + 1)
+                      }}
+                      className={
+                        currentPage >= pageCount - 1
+                          ? 'pointer-events-none opacity-40'
+                          : undefined
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           </>
         )}

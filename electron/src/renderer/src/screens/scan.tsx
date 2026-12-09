@@ -1,5 +1,6 @@
 import {
   Bug,
+  ChevronDown,
   Play,
   ScanLine,
   Search,
@@ -14,17 +15,24 @@ import {
   SeverityBadge,
   StateBadge,
 } from '@renderer/components/common'
+import { Combobox } from '@renderer/components/combobox'
 import { Button } from '@renderer/components/ui/button'
-import { Input } from '@renderer/components/ui/input'
-import { Progress } from '@renderer/components/ui/progress'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@renderer/components/ui/select'
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@renderer/components/ui/collapsible'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@renderer/components/ui/input-group'
+import { Progress } from '@renderer/components/ui/progress'
 import { Switch } from '@renderer/components/ui/switch'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@renderer/components/ui/toggle-group'
 import {
   Table,
   TableBody,
@@ -49,6 +57,7 @@ export function ScanScreen() {
   const terminal = useAppStore((state) => state.terminal)
   const lastBundle = useAppStore((state) => state.lastBundle)
   const lastScanStatus = useAppStore((state) => state.lastScanStatus)
+  const inventory = useAppStore((state) => state.inventory)
 
   const [includeSystem, setIncludeSystem] = useState(false)
   const [deep, setDeep] = useState(false)
@@ -139,12 +148,19 @@ export function ScanScreen() {
             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
               Package (blank = full device)
             </div>
-            <Input
+            <Combobox
+              options={inventory.map((app) => ({
+                value: app.package_name,
+                label: app.label,
+                hint: app.package_name,
+              }))}
               value={packageName}
-              onChange={(event) => setPackageName(event.target.value)}
+              onValueChange={setPackageName}
               placeholder="com.example.app"
-              className="mono h-9 text-xs"
+              searchPlaceholder="Search packages…"
+              emptyText="No loaded inventory matches — Enter uses the typed name."
               disabled={scanActive}
+              className="mono h-9 text-xs"
             />
           </div>
           <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
@@ -240,27 +256,42 @@ export function ScanScreen() {
           description="Streamed live from the engine, one typed event per finding."
           actions={
             <div className="flex items-center gap-2">
-              <Select value={severityFilter} onValueChange={setSeverityFilter}>
-                <SelectTrigger className="h-8 w-32 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SEVERITIES.map((severity) => (
-                    <SelectItem key={severity} value={severity}>
-                      {severity === 'ALL' ? 'All severities' : severity}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2 size-3.5 text-muted-foreground" />
-                <Input
+              <ToggleGroup
+                type="single"
+                value={severityFilter}
+                onValueChange={(value) => {
+                  if (value) setSeverityFilter(value)
+                }}
+                aria-label="Filter by severity"
+              >
+                {SEVERITIES.map((severity) => (
+                  <ToggleGroupItem
+                    key={severity}
+                    value={severity}
+                    title={severity === 'ALL' ? 'All severities' : severity}
+                    className="px-2 text-[10px]"
+                  >
+                    {severity === 'ALL'
+                      ? 'All'
+                      : severity === 'CRITICAL'
+                        ? 'Crit'
+                        : severity === 'MEDIUM'
+                          ? 'Med'
+                          : severity}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <InputGroup className="h-8 w-40">
+                <InputGroupAddon align="inline-start">
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Filter…"
-                  className="h-8 w-40 pl-8 text-xs"
+                  className="text-xs"
                 />
-              </div>
+              </InputGroup>
             </div>
           }
           bodyClassName="px-0 pb-0"
@@ -358,17 +389,30 @@ function FindingDetail({ finding }: { finding: Finding }) {
         </div>
         <div className="space-y-1.5">
           {finding.evidence.map((evidence, index) => (
-            <div key={index} className="rounded-md border bg-muted/30 px-2.5 py-2">
-              <div className="text-[11px]">{evidence.description}</div>
-              <div className="mono mt-0.5 text-[10px] text-muted-foreground">
-                {evidence.kind} · {evidence.source}
-              </div>
-              {evidence.raw_excerpt ? (
-                <pre className="mono mt-1 whitespace-pre-wrap break-all text-[10px] text-muted-foreground">
-                  {evidence.raw_excerpt}
-                </pre>
-              ) : null}
-            </div>
+            <Collapsible
+              key={index}
+              className="rounded-md border bg-muted/30 px-2.5 py-2"
+            >
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="group flex w-full items-center justify-between gap-2 text-left"
+                >
+                  <span className="text-[11px]">{evidence.description}</span>
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="mono mt-1 text-[10px] text-muted-foreground">
+                  {evidence.kind} · {evidence.source}
+                </div>
+                {evidence.raw_excerpt ? (
+                  <pre className="mono mt-1 whitespace-pre-wrap break-all text-[10px] text-muted-foreground">
+                    {evidence.raw_excerpt}
+                  </pre>
+                ) : null}
+              </CollapsibleContent>
+            </Collapsible>
           ))}
         </div>
       </div>

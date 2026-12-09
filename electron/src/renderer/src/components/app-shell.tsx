@@ -18,6 +18,8 @@ import brandIconUrl from '../assets/vscanner-icon.png'
 import { CommandPalette } from '@renderer/components/command-palette'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
+import { Kbd } from '@renderer/components/ui/kbd'
+import { Spinner } from '@renderer/components/ui/spinner'
 import {
   Select,
   SelectContent,
@@ -457,9 +459,7 @@ export function AppShell() {
               >
                 <Search className="size-3.5 shrink-0" />
                 <span className="truncate">Jump to a section…</span>
-                <kbd className="ml-auto shrink-0 rounded-md border border-border/80 bg-muted px-1.5 py-px text-[10px] font-medium">
-                  Ctrl K
-                </kbd>
+                <Kbd className="ml-auto">Ctrl K</Kbd>
               </button>
 
               <Tooltip>
@@ -471,7 +471,11 @@ export function AppShell() {
                     className="gap-1.5"
                     aria-label="Refresh device list"
                   >
-                    <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
+                    {refreshing ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <RefreshCw className="size-3.5" />
+                    )}
                     <span className="hidden xl:inline">Refresh</span>
                   </Button>
                 </TooltipTrigger>
