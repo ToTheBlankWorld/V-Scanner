@@ -1,9 +1,11 @@
 package com.vsecurity.scanner.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,8 @@ import androidx.navigation.NavController
 import com.vsecurity.scanner.data.model.AlertType
 import com.vsecurity.scanner.data.model.PrivacyAlert
 import com.vsecurity.scanner.data.model.SensorType
+import com.vsecurity.scanner.ui.components.EntranceItem
+import com.vsecurity.scanner.ui.components.PulsingOrb
 import com.vsecurity.scanner.ui.theme.*
 import com.vsecurity.scanner.ui.viewmodel.AlertsViewModel
 
@@ -39,6 +43,7 @@ fun AlertsScreen(
             .padding(16.dp)
     ) {
         // Header
+        EntranceItem(0) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -62,10 +67,12 @@ fun AlertsScreen(
                 }
             }
         }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // Filter Chips
+        EntranceItem(1) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -94,6 +101,7 @@ fun AlertsScreen(
                 label = { Text("Location") }
             )
         }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -112,11 +120,13 @@ fun AlertsScreen(
                     EmptyAlertsState()
                 }
             } else {
-                items(filteredAlerts) { alert ->
-                    AlertCard(
-                        alert = alert,
-                        onAcknowledge = { viewModel.acknowledgeAlert(alert.id) }
-                    )
+                itemsIndexed(filteredAlerts) { index, alert ->
+                    EntranceItem(index) {
+                        AlertCard(
+                            alert = alert,
+                            onAcknowledge = { viewModel.acknowledgeAlert(alert.id) }
+                        )
+                    }
                 }
             }
         }
@@ -129,9 +139,9 @@ fun AlertCard(
     onAcknowledge: () -> Unit
 ) {
     val (icon, color) = when (alert.sensorType) {
-        SensorType.CAMERA -> Icons.Default.CameraAlt to Color(0xFF2196F3)
-        SensorType.MICROPHONE -> Icons.Default.Mic to Color(0xFF4CAF50)
-        SensorType.LOCATION -> Icons.Default.LocationOn to Color(0xFFFF9800)
+        SensorType.CAMERA -> Icons.Default.CameraAlt to Color(0xFF8AA5B8)
+        SensorType.MICROPHONE -> Icons.Default.Mic to Color(0xFF6FA876)
+        SensorType.LOCATION -> Icons.Default.LocationOn to Color(0xFFE08A3C)
         else -> Icons.Default.Warning to WarningOrange
     }
 
@@ -143,15 +153,19 @@ fun AlertCard(
         AlertType.SUSPICIOUS_PATTERN -> Icons.Default.Warning
     }
 
+    val containerColor by animateColorAsState(
+        targetValue = if (alert.wasAcknowledged)
+            MaterialTheme.colorScheme.surfaceVariant
+        else
+            color.copy(alpha = 0.1f),
+        animationSpec = tween(300),
+        label = "alertContainer"
+    )
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (alert.wasAcknowledged) 
-                MaterialTheme.colorScheme.surfaceVariant 
-            else 
-                color.copy(alpha = 0.1f)
-        )
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Row(
             modifier = Modifier
@@ -245,12 +259,14 @@ fun EmptyAlertsState() {
             .padding(48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Default.CheckCircle,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = SecurityGreen
-        )
+        PulsingOrb(color = SecurityGreen, size = 96.dp) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(44.dp),
+                tint = SecurityGreen
+            )
+        }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = "No Alerts",
