@@ -29,6 +29,96 @@ _CARD_TITLES = (
     "4 · Last scan & history",
 )
 
+# -- pixel banner (dashboard); chars only — colour comes from the theme -- #
+
+_PIXEL_FONT = {
+    "V": ("10001", "10001", "10001", "01010", "00100"),
+    "S": ("01111", "10000", "01110", "00001", "11110"),
+    "C": ("01110", "10001", "10000", "10001", "01110"),
+    "A": ("01110", "10001", "11111", "10001", "10001"),
+    "N": ("10001", "11001", "10101", "10011", "10001"),
+    "E": ("11111", "10000", "11110", "10000", "11111"),
+    "R": ("11110", "10001", "11110", "10100", "10010"),
+    "-": ("000", "000", "111", "000", "000"),
+}
+
+_MASCOT_ROWS = (
+    "B..............B",
+    "BB............BB",
+    "BB....H..H....BB",
+    ".B...HHHHHH...B.",
+    "....HHHHHHHH....",
+    "...HHHHHHHHHH...",
+    "...HH  HH  HH...",
+    "...HHHHHHHHHH...",
+    "...HHHHHHHHHH...",
+    ".B..HHHHHHHH..B.",
+    "BB..HHHHHHHH..BB",
+)
+
+_MASCOT_BLINK_ROWS = tuple(
+    "...HHHHHHHHHH..." if index == 6 else row
+    for index, row in enumerate(_MASCOT_ROWS)
+)
+
+
+def _banner_frames(include_mascot: bool) -> tuple:
+    """Animated pixel-banner frames: sweep highlight + mascot blink.
+
+    Wide terminals get the Android-scan mascot; narrow ones just the
+    wordmark, so the art never wraps. Pure text — colour is the CSS."""
+    word = "V-SCANNER"
+    word_w = sum(len(_PIXEL_FONT[ch][0]) for ch in word) + len(word) - 1
+    mascot_w = len(_MASCOT_ROWS[0]) if include_mascot else 0
+    width = word_w + (4 + mascot_w if include_mascot else 0) + 4
+    height = 13 if include_mascot else 10
+    word_y = 3 if include_mascot else 1
+
+    def build(sweep_x=None, blink=False) -> str:
+        grid = [[" "] * width for _ in range(height)]
+
+        def put(x: int, y: int, ch: str) -> None:
+            if 0 <= x < width and 0 <= y < height:
+                grid[y][x] = ch
+
+        def put_text(x: int, y: int, text: str) -> None:
+            for i, ch in enumerate(text):
+                put(x + i, y, ch)
+
+        for cx, cy, ch in ((0, 0, "┌"), (width - 1, 0, "┐"),
+                           (0, height - 1, "└"), (width - 1, height - 1, "┘")):
+            put(cx, cy, ch)
+        put_text(2, 0, " Welcome to ")
+
+        x = 2
+        for ch in word:
+            glyph = _PIXEL_FONT[ch]
+            for gy, row in enumerate(glyph):
+                for gx, cell in enumerate(row):
+                    if cell != "1":
+                        continue
+                    col = x + gx - 2
+                    shaded = sweep_x is not None and abs(col - sweep_x) <= 1
+                    put(x + gx, word_y + gy, "▓" if shaded else "█")
+            x += len(glyph[0]) + 1
+
+        if include_mascot:
+            rows = _MASCOT_BLINK_ROWS if blink else _MASCOT_ROWS
+            mascot_x = 2 + word_w + 4
+            for ry, row in enumerate(rows):
+                for rx, cell in enumerate(row):
+                    if cell in ("H", "B"):
+                        put(mascot_x + rx, 1 + ry, "█")
+
+        put_text(2, word_y + 5, "Android security auditing")
+        put_text(2, word_y + 6, "Local-only · evidence-based")
+        return "\n".join("".join(r) for r in grid)
+
+    frames = [build(sweep_x=s) for s in (6, 20, 34, 48)]
+    frames.append(build(blink=True))
+    frames.append(build())
+    return tuple(frames)
+
 
 class DashboardCard(Vertical):
     """One honest panel of the start page."""
@@ -48,7 +138,34 @@ class DashboardScreen(ShellScreen):
 
     SECTION_ID = "dashboard"
 
+    def __init__(self) -> None:
+        super().__init__()
+        self._banner_frames: tuple = ()
+        self._banner_index = 0
+
+    def on_mount(self) -> None:
+        super().on_mount()
+        # Wide terminals get the mascot; narrow ones keep the wordmark.
+        self._banner_frames = _banner_frames(self.size.width >= 110)
+        if self._banner_frames:
+            self.query_one("#v-scanner-banner", Label).update(
+                self._banner_frames[0]
+            )
+            self.set_interval(0.5, self._advance_banner)
+
+    def _advance_banner(self) -> None:
+        if not self._banner_frames or self.app.screen is not self:
+            return
+        self._banner_index = (self._banner_index + 1) % len(self._banner_frames)
+        try:
+            self.query_one("#v-scanner-banner", Label).update(
+                self._banner_frames[self._banner_index]
+            )
+        except Exception:
+            return
+
     def inner_body(self) -> ComposeResult:
+        yield Label("", id="v-scanner-banner")
         with VerticalGroup(id="get_started"):
             for index, title in enumerate(_CARD_TITLES):
                 yield DashboardCard(index, title)

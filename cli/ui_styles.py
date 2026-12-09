@@ -28,22 +28,168 @@ COLORS = {
 }
 
 
-def print_gradient_banner():
-    """Print the brass-on-graphite V-Scanner banner."""
-    from rich.text import Text as RichText
+# --- Pixel banner art (Copilot-CLI inspired; brass/graphite) ------------- #
+# 5-row block glyphs. The mascot is the brand mark in pixel form: Android
+# head inside viewfinder brackets (see assets/vscanner-icon.svg).
 
-    body = RichText.from_markup(
-        "[bold #C9962E]V-SCANNER 3.0[/bold #C9962E]\n"
-        "[#E8E2D5]Mobile Security & Privacy Auditor[/#E8E2D5]\n"
-        "[dim #A79B86]Scan • Analyze • Protect • Defend[/dim #A79B86]\n"
-        "[dim]Local-only · evidence-based · nothing phoned home[/dim]"
+_PIXEL_FONT = {
+    "V": ("10001", "10001", "10001", "01010", "00100"),
+    "S": ("01111", "10000", "01110", "00001", "11110"),
+    "C": ("01110", "10001", "10000", "10001", "01110"),
+    "A": ("01110", "10001", "11111", "10001", "10001"),
+    "N": ("10001", "11001", "10101", "10011", "10001"),
+    "E": ("11111", "10000", "11110", "10000", "11111"),
+    "R": ("11110", "10001", "11110", "10100", "10010"),
+    "-": ("000", "000", "111", "000", "000"),
+    " ": ("00", "00", "00", "00", "00"),
+}
+
+_MASCOT_ROWS = (
+    "B..............B",
+    "BB............BB",
+    "BB....H..H....BB",
+    ".B...HHHHHH...B.",
+    "....HHHHHHHH....",
+    "...HHHHHHHHHH...",
+    "...HH  HH  HH...",
+    "...HHHHHHHHHH...",
+    "...HHHHHHHHHH...",
+    ".B..HHHHHHHH..B.",
+    "BB..HHHHHHHH..BB",
+)
+
+_MASCOT_BLINK_ROWS = tuple(
+    "...HHHHHHHHHH..." if index == 6 else row
+    for index, row in enumerate(_MASCOT_ROWS)
+)
+
+_BANNER_WORD = "V-SCANNER"
+
+
+def _pixel_word_width(word: str = _BANNER_WORD) -> int:
+    return sum(len(_PIXEL_FONT[ch][0]) for ch in word) + max(0, len(word) - 1)
+
+
+def _brass_at(t: float) -> str:
+    """Brass gradient colour at fraction t (metallic left->right)."""
+    stops = [(242, 199, 99), (201, 150, 46), (152, 112, 26)]
+    if t <= 0.5:
+        a, b, u = stops[0], stops[1], t / 0.5
+    else:
+        a, b, u = stops[1], stops[2], (t - 0.5) / 0.5
+    r, g, bl = (round(a[i] + (b[i] - a[i]) * u) for i in range(3))
+    return f"#{r:02X}{g:02X}{bl:02X}"
+
+
+def _banner_frame(reveal=None, mascot=True, sweep_x=None, blink=False) -> Text:
+    """One pixel-banner frame as Rich Text.
+
+    ``reveal`` clips the word to that many columns (entrance sweep);
+    ``sweep_x`` brightens one word column (scanning highlight);
+    ``blink`` closes the mascot's eyes for one frame."""
+    word_w = _pixel_word_width()
+    if reveal is None:
+        reveal = word_w
+    mascot_w = len(_MASCOT_ROWS[0]) if mascot else 0
+    width = word_w + (4 + mascot_w if mascot else 0) + 4
+    height = 13
+    grid = [[(" ", None) for _ in range(width)] for _ in range(height)]
+
+    def put(x: int, y: int, ch: str, style) -> None:
+        if 0 <= x < width and 0 <= y < height:
+            grid[y][x] = (ch, style)
+
+    def put_text(x: int, y: int, text: str, style) -> None:
+        for i, ch in enumerate(text):
+            put(x + i, y, ch, style)
+
+    for cx, cy, ch in ((0, 0, "┌"), (width - 1, 0, "┐"),
+                       (0, height - 1, "└"), (width - 1, height - 1, "┘")):
+        put(cx, cy, ch, "#8A7A52")
+    put_text(2, 0, " Welcome to ", "#A79B86")
+
+    word_x, word_y = 2, 3
+    filled: list[tuple[int, int, int]] = []  # (col, row, abs_x)
+    x = word_x
+    for ch in _BANNER_WORD:
+        glyph = _PIXEL_FONT[ch]
+        for gy, row in enumerate(glyph):
+            for gx, cell in enumerate(row):
+                if cell == "1":
+                    filled.append((x + gx - word_x, gy, x + gx))
+        x += len(glyph[0]) + 1
+
+    for col, gy, ax in filled:  # main brass layer (crisp pixels, no shadow)
+        if col < reveal:
+            near_sweep = sweep_x is not None and abs(col - sweep_x) <= 1
+            style = "#F7DE9B" if near_sweep else _brass_at(col / max(1, word_w - 1))
+            put(ax, word_y + gy, "█", style)
+
+    if mascot:
+        rows = _MASCOT_BLINK_ROWS if blink else _MASCOT_ROWS
+        mascot_x = word_x + word_w + 4
+        for ry, row in enumerate(rows):
+            for rx, cell in enumerate(row):
+                if cell == "H":
+                    put(mascot_x + rx, 1 + ry, "█", "#D9A441")
+                elif cell == "B":
+                    put(mascot_x + rx, 1 + ry, "█", "#EBCB7A")
+
+    put_text(word_x, 8, "Android security auditing", "#E8E2D5")
+    put_text(word_x, 9, "Local-only · evidence-based · honest unverified states", "#A79B86")
+
+    out = Text()
+    for y, row in enumerate(grid):
+        run_ch = ""
+        run_style = None
+        for ch, style in row:
+            if style != run_style:
+                if run_ch:
+                    out.append(run_ch, style=run_style)
+                run_ch, run_style = ch, style
+            else:
+                run_ch += ch
+        if run_ch:
+            out.append(run_ch, style=run_style)
+        if y < height - 1:
+            out.append("\n")
+    return out
+
+
+def print_gradient_banner():
+    """Animated pixel-art V-SCANNER banner (startup only).
+
+    Terminals get the full reveal/sweep/blink animation (~1.5 s); pipes,
+    narrow terminals and ``VSCANNER_NO_ANIMATION=1`` get the final
+    static frame. No emoji (cp1252-safe) and no network/device probes."""
+    import os
+
+    from rich.live import Live
+
+    if (
+        os.environ.get("VSCANNER_NO_ANIMATION")
+        or not console.is_terminal
+        or console.width < 84
+    ):
+        console.print(_banner_frame())
+        return
+
+    word_w = _pixel_word_width()
+    frames = [
+        _banner_frame(reveal=reveal, mascot=False)
+        for reveal in range(0, word_w + 1, 7)
+    ]
+    frames.append(_banner_frame(mascot=True))
+    frames.extend(
+        _banner_frame(sweep_x=sweep) for sweep in range(4, word_w, 10)
     )
-    console.print(Panel(
-        Align.center(body),
-        border_style="#C9962E",
-        box=box.ROUNDED,
-        padding=(1, 4),
-    ))
+    frames.append(_banner_frame(blink=True))
+    frames.append(_banner_frame())
+    with Live(frames[0], console=console, refresh_per_second=24) as live:
+        for frame in frames[1:]:
+            live.update(frame)
+            time.sleep(0.09)
+        time.sleep(0.45)
 
 
 def print_startup_animation():
