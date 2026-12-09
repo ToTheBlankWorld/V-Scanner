@@ -18,11 +18,12 @@ import scanner
 EXPECTED_COMMANDS = {
     "list-apps", "analyze", "uninstall",
     "open", "force-stop", "scan", "demo",
+    "doctor", "tools",
 }
 
 
 class TestRegistration:
-    def test_all_seven_commands_registered(self):
+    def test_all_commands_registered(self):
         assert set(scanner.cli.commands.keys()) == EXPECTED_COMMANDS
 
     def test_help_lists_commands_without_device(self):
@@ -36,6 +37,25 @@ class TestRegistration:
         result = CliRunner().invoke(scanner.cli, ["scan", "--format", "bogus"], obj={})
         assert result.exit_code != 0
         assert "invalid" in (result.output + (result.exception and str(result.exception) or "")).lower()
+
+
+class TestDoctorAndToolsCommands:
+    """Report-only commands added with the CLI upgrade: no device, no
+    installs, no downloads — they only read engine state."""
+
+    def test_doctor_command_reports_packages(self, tmp_cwd):
+        result = CliRunner().invoke(scanner.cli, ["doctor"], obj={})
+        assert result.exit_code == 0, result.output
+        assert "Doctor" in result.output
+        assert "Report-only" in result.output
+        assert "jinja2" in result.output
+
+    def test_tools_command_lists_adb_and_scrcpy(self, tmp_cwd):
+        result = CliRunner().invoke(scanner.cli, ["tools"], obj={})
+        assert result.exit_code == 0, result.output
+        assert "adb" in result.output
+        assert "scrcpy" in result.output
+        assert "State" in result.output
 
 
 class TestNoDeviceBehavior:

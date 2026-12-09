@@ -27,8 +27,8 @@ from typing import Optional, cast
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
-from textual.widgets import DataTable, Label
+from textual.containers import Horizontal, Vertical
+from textual.widgets import Button, DataTable, Label
 
 from vscanner.core.events import (
     JobSnapshotStreamEvent,
@@ -83,6 +83,7 @@ class LiveMonitoringScreen(ShellScreen):
         self._sensor_rows: tuple = ()
         self._sensor_error: Optional[str] = None
         self._poll_count = 0
+        self._interval_s = 2.0
 
     @property
     def backend(self) -> DeviceBackend:
@@ -101,6 +102,12 @@ class LiveMonitoringScreen(ShellScreen):
                 id="mon-explain", classes="status-muted",
             )
             yield Label("", id="mon-poll", classes="status-muted")
+            with Horizontal(id="mon-interval-row"):
+                yield Label("Poll interval")
+                for _secs in (1.0, 2.0, 5.0, 10.0):
+                    yield Button(
+                        f"{_secs:g}s", id=f"mon-int-{_secs:g}", compact=True,
+                    )
             yield DataTable(id="mon-usage", show_cursor=False)
             yield Label(
                 "sensor rows are device-reported only; an unavailable row "
@@ -228,7 +235,8 @@ class LiveMonitoringScreen(ShellScreen):
         label.set_classes("status-muted")
         if self._poll_state == "running":
             label.update(
-                f"live poll RUNNING · {self._poll_count} snapshot(s) "
+                f"live poll RUNNING · every {self._interval_s:g}s · "
+                f"{self._poll_count} snapshot(s) "
                 "streamed this session · never rendered as ground truth — "
                 "read the states honestly (not-observed ≠ not in use)")
             label.set_classes("status-ok")
@@ -245,6 +253,12 @@ class LiveMonitoringScreen(ShellScreen):
             label.set_classes("status-error")
         else:
             label.update("no session yet — press m to start the live poll")
+        for secs in (1.0, 2.0, 5.0, 10.0):
+            button = self.query_one(f"#mon-int-{secs:g}", Button)
+            button.variant = (
+                "primary" if secs == self._interval_s else "default"
+            )
+            button.disabled = self._poll_state == "running"
 
     def _render_usage(self) -> None:
         table = self.query_one("#mon-usage", DataTable)
@@ -286,6 +300,15 @@ class LiveMonitoringScreen(ShellScreen):
                 values or reason or "—",
             )
 
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        button_id = event.button.id or ""
+        if button_id.startswith("mon-int-"):
+            try:
+                self._interval_s = float(button_id.removeprefix("mon-int-"))
+            except ValueError:
+                return
+            self._render_poll()
+
     # -- poll session (job) ------------------------------------------------------- #
 
     def action_toggle_poll(self) -> None:
@@ -304,7 +327,7 @@ class LiveMonitoringScreen(ShellScreen):
             return
         try:
             handle = self.backend.start_monitoring_session(
-                self._selected_serial, interval_s=2.0)
+                self._selected_serial, interval_s=self._interval_s)
         except Exception as exc:
             self._poll_state = "failed"
             self._poll_note = _failure_word(exc)

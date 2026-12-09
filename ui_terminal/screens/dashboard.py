@@ -26,6 +26,7 @@ _CARD_TITLES = (
     "1 · Configure the device bridge",
     "2 · Check the environment",
     "3 · Work with a device",
+    "4 · Last scan & history",
 )
 
 
@@ -62,7 +63,7 @@ class DashboardScreen(ShellScreen):
     # -- card content ---------------------------------------------------- #
 
     def _card_texts(self):
-        """Compute the three honest card detail lines from real state."""
+        """Compute the honest card detail lines from real state."""
         snapshot = self.app.config_service.load()  # may raise ConfigError
         if snapshot.has_path:
             bridge = f"saved: {snapshot.adb_path}"
@@ -78,10 +79,48 @@ class DashboardScreen(ShellScreen):
             "not checked — device probing only runs when you open the "
             "device workspace (press w)"
         )
+
+        # Card 4 reads only already-known local state (this session's last
+        # scan + the counters-only history store): no device probing.
+        last_text = "no scan this session yet"
+        last_status = "status-muted"
+        last_hint = "press f · scan & findings"
+        try:
+            last = self.app.backend.last_scan()  # type: ignore[attr-defined]
+        except Exception:
+            last = None
+        if last is not None:
+            try:
+                status_word, _serial, bundle = last
+                counts: dict = {}
+                for app_result in bundle.apps:
+                    for finding in app_result.findings:
+                        word = finding.severity.value.lower()
+                        counts[word] = counts.get(word, 0) + 1
+                mix = " · ".join(
+                    f"{k} {v}" for k, v in counts.items()
+                ) or "no findings"
+                last_text = (
+                    f"{status_word} · {bundle.summary.total_apps} apps · "
+                    f"{bundle.summary.findings_total} findings ({mix})"
+                )
+                last_status = (
+                    "status-ok" if status_word == "completed" else "status-warn"
+                )
+            except Exception:
+                last_text = "last scan state unavailable — see Reports (press h)"
+        try:
+            history = self.app.backend.history_recent()  # type: ignore[attr-defined]
+            history_text = f"history: {len(history)} record(s)"
+        except Exception:
+            history_text = "history: unknown"
+        last_text = f"{last_text} · {history_text}"
+
         return [
             (bridge, bridge_status, "press s · open settings"),
             (doctor, "status-muted", "press e · open doctor"),
             (devices, "status-muted", "press w · open device workspace"),
+            (last_text, last_status, last_hint),
         ]
 
     def refresh_status(self) -> None:

@@ -134,7 +134,7 @@ def select_device() -> Optional[str]:
     
     while True:
         try:
-            choice = int(console.input("\n[bold cyan]Select device (enter number): [/bold cyan]"))
+            choice = int(console.input("\n[bold #C9962E]Select device (enter number): [/bold #C9962E]"))
             if 1 <= choice <= len(devices):
                 return devices[choice - 1]
             else:
@@ -156,7 +156,7 @@ def display_device_info(device: str):
         f"[bold]SDK Level:[/bold] {info.get('sdk_version', 'Unknown')}\n"
         f"[bold]Security Patch:[/bold] {info.get('security_patch', 'Unknown')}",
         title="📱 Device Information",
-        border_style="cyan"
+        border_style="#C9962E"
     ))
 
 
@@ -175,7 +175,7 @@ def list_apps_menu(device: str):
             break
         console.print("[red]Invalid choice[/red]")
     
-    console.print("\n[cyan]📲 Fetching installed apps...[/cyan]\n")
+    console.print("\n[#C9962E]📲 Fetching installed apps...[/#C9962E]\n")
     
     packages = adb.list_packages(include_system)
     
@@ -185,7 +185,7 @@ def list_apps_menu(device: str):
     
     table = Table(title="Installed Applications", box=box.ROUNDED)
     table.add_column("#", style="dim", width=4)
-    table.add_column("Package Name", style="cyan")
+    table.add_column("Package Name", style="#C9962E")
     table.add_column("App Name", style="green")
     
     for i, pkg in enumerate(packages, 1):
@@ -193,7 +193,7 @@ def list_apps_menu(device: str):
         table.add_row(str(i), pkg, app_name)
     
     console.print(table)
-    console.print(f"\n[bold cyan]Total: {len(packages)} apps[/bold cyan]")
+    console.print(f"\n[bold #C9962E]Total: {len(packages)} apps[/bold #C9962E]")
 
 
 
@@ -219,7 +219,7 @@ def analyze_app_menu(device: str):
             break
         console.print("[red]Invalid choice[/red]")
     
-    console.print(f"\n[cyan]🔍 Analyzing {package}...[/cyan]\n")
+    console.print(f"\n[#C9962E]🔍 Analyzing {package}...[/#C9962E]\n")
     
     scanner = VulnerabilityScanner(adb)
     report = scanner.scan_app(package, deep_scan)
@@ -234,7 +234,7 @@ def analyze_app_menu(device: str):
 
 def full_scan_menu(device: str):
     """Menu to perform full device scan."""
-    console.print("\n[bold cyan]Configure scan options:[/bold cyan]\n")
+    console.print("\n[bold #C9962E]Configure scan options:[/bold #C9962E]\n")
     
     # System apps
     console.print("[1] Include system apps?")
@@ -287,7 +287,7 @@ def full_scan_menu(device: str):
         output_dir = console.input("[bold]Output directory (default: ./reports): [/bold]") or "./reports"
     
     # Start scan
-    console.print(f"\n[bold cyan]🔒 Starting Security Scan...[/bold cyan]")
+    console.print(f"\n[bold #C9962E]🔒 Starting Security Scan...[/bold #C9962E]")
     if deep_scan:
         console.print("[yellow]Deep scan enabled - this may take longer[/yellow]")
     if include_system:
@@ -308,7 +308,7 @@ def full_scan_menu(device: str):
         os.makedirs(output_dir, exist_ok=True)
         generator = ReportGenerator(output_dir)
         
-        console.print(f"\n[bold cyan]📄 Generating reports in {output_dir}...[/bold cyan]\n")
+        console.print(f"\n[bold #C9962E]📄 Generating reports in {output_dir}...[/bold #C9962E]\n")
         
         if output_format == "all":
             try:
@@ -348,7 +348,7 @@ def full_scan_menu(device: str):
 def demo_mode():
     """Run demo with sample data."""
     console.print(Panel(
-        "[bold cyan]📱 V Scanner - Demo Mode[/bold cyan]\n\n"
+        "[bold #C9962E]📱 V Scanner - Demo Mode[/bold #C9962E]\n\n"
         "This demonstrates the scanner output using sample data.\n"
         "Connect a real Android device to scan your apps.",
         title="Demo Mode"
@@ -384,9 +384,9 @@ def demo_mode():
         }
     ]
     
-    console.print("\n[cyan]Sample apps analyzed:[/cyan]\n")
+    console.print("\n[#C9962E]Sample apps analyzed:[/#C9962E]\n")
     table = Table(box=box.ROUNDED)
-    table.add_column("App", style="cyan")
+    table.add_column("App", style="#C9962E")
     table.add_column("SDK", style="green")
     table.add_column("Risk", style="yellow")
     
@@ -424,7 +424,7 @@ def select_app_for_admin_op(device: str):
         table = Table(title=f"Installed Applications (Page {page + 1})", box=box.ROUNDED)
         table.add_column("#", style="dim", width=4)
         table.add_column("App Name", style="green")
-        table.add_column("Package Name", style="cyan")
+        table.add_column("Package Name", style="#C9962E")
         
         for i, pkg in enumerate(page_packages, start_idx + 1):
             app_name = adb.get_app_label(pkg)
@@ -499,7 +499,7 @@ def device_unlock(device: str):
     """Unlock device by detecting lock type and requesting appropriate input."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]🔓 Device Unlock[/bold cyan]")
+    console.print("\n[bold #C9962E]🔓 Device Unlock[/bold #C9962E]")
     console.print("[yellow]⚡ Waking device screen...[/yellow]")
     
     # Wake up the device
@@ -532,7 +532,7 @@ def device_unlock(device: str):
     
     # Process unlock based on type
     if lock_type.lower() == "pin":
-        console.print("\n[cyan]Enter PIN (numeric only):[/cyan]")
+        console.print("\n[#C9962E]Enter PIN (numeric only):[/#C9962E]")
         pin = console.input("[bold]PIN: [/bold]").strip()
         if not pin.isdigit():
             console.print("[red]❌ Invalid PIN format. Must be numeric.[/red]")
@@ -558,7 +558,7 @@ def device_unlock(device: str):
                 console.print("[dim]" + output + "[/dim]")
             
             console.print("\n[green]✓ Unlock sequence completed![/green]")
-            console.print("\n[cyan]📱 Check your device:[/cyan]")
+            console.print("\n[#C9962E]📱 Check your device:[/#C9962E]")
             console.print("[dim]  • Does the lock screen appear?[/dim]")
             console.print("[dim]  • Is the PIN field focused?[/dim]")
             console.print("[dim]  • Did it enter the PIN?[/dim]")
@@ -570,7 +570,7 @@ def device_unlock(device: str):
             return False
     
     elif lock_type.lower() == "pattern":
-        console.print("\n[cyan]Enter pattern (dot numbers 1-9):[/cyan]")
+        console.print("\n[#C9962E]Enter pattern (dot numbers 1-9):[/#C9962E]")
         console.print("[dim]Pattern grid:[/dim]")
         console.print("[dim]1 2 3[/dim]")
         console.print("[dim]4 5 6[/dim]")
@@ -600,7 +600,7 @@ def device_unlock(device: str):
                 console.print("[dim]" + output + "[/dim]")
             
             console.print("\n[green]✓ Unlock sequence completed![/green]")
-            console.print("\n[cyan]📱 Check your device:[/cyan]")
+            console.print("\n[#C9962E]📱 Check your device:[/#C9962E]")
             console.print("[dim]  • Does the pattern screen appear?[/dim]")
             console.print("[dim]  • Is the pattern being traced?[/dim]")
             console.print("[dim]  • Is the device now unlocked?[/dim]")
@@ -611,7 +611,7 @@ def device_unlock(device: str):
             return False
     
     elif lock_type.lower() == "password":
-        console.print("\n[cyan]Enter password:[/cyan]")
+        console.print("\n[#C9962E]Enter password:[/#C9962E]")
         import getpass
         password = getpass.getpass("[bold]Password: [/bold]")
         if not password:
@@ -638,7 +638,7 @@ def device_unlock(device: str):
                 console.print("[dim]" + output + "[/dim]")
             
             console.print("\n[green]✓ Unlock sequence completed![/green]")
-            console.print("\n[cyan]📱 Check your device:[/cyan]")
+            console.print("\n[#C9962E]📱 Check your device:[/#C9962E]")
             console.print("[dim]  • Does the lock screen appear?[/dim]")
             console.print("[dim]  • Is the password field focused?[/dim]")
             console.print("[dim]  • Did it enter the password?[/dim]")
@@ -658,31 +658,31 @@ def screen_share(device: str):
     """Capture and display device screen."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]📸 Screen Mirroring[/bold cyan]")
+    console.print("\n[bold #C9962E]📸 Screen Mirroring[/bold #C9962E]")
     console.print("[yellow]⏳ Checking scrcpy installation...[/yellow]")
     
     try:
         # Check if scrcpy is installed
         if not adb.check_scrcpy_installed():
             console.print("\n[red]❌ scrcpy is not installed on this system.[/red]")
-            console.print("\n[bold cyan]Installation Instructions:[/bold cyan]")
+            console.print("\n[bold #C9962E]Installation Instructions:[/bold #C9962E]")
             console.print("[yellow]Windows (via Chocolatey):[/yellow]")
-            console.print("  [cyan]choco install scrcpy[/cyan]")
+            console.print("  [#C9962E]choco install scrcpy[/#C9962E]")
             console.print("\n[yellow]Windows (via Scoop):[/yellow]")
-            console.print("  [cyan]scoop install scrcpy[/cyan]")
+            console.print("  [#C9962E]scoop install scrcpy[/#C9962E]")
             console.print("\n[yellow]macOS (via Homebrew):[/yellow]")
-            console.print("  [cyan]brew install scrcpy[/cyan]")
+            console.print("  [#C9962E]brew install scrcpy[/#C9962E]")
             console.print("\n[yellow]Linux (Ubuntu/Debian):[/yellow]")
-            console.print("  [cyan]sudo apt install scrcpy[/cyan]")
+            console.print("  [#C9962E]sudo apt install scrcpy[/#C9962E]")
             console.print("\n[yellow]Or download from:[/yellow]")
-            console.print("  [cyan]https://github.com/Genymobile/scrcpy/releases[/cyan]")
+            console.print("  [#C9962E]https://github.com/Genymobile/scrcpy/releases[/#C9962E]")
             console.print("\n[dim]After installing, restart this application.[/dim]")
             return
         
         console.print("[green]✓ scrcpy found![/green]")
         
         # Ask user if they want to turn off the physical phone screen
-        console.print("\n[bold cyan]Screen Options:[/bold cyan]")
+        console.print("\n[bold #C9962E]Screen Options:[/bold #C9962E]")
         console.print("[1] Keep phone screen ON (see on both laptop and phone)")
         console.print("[2] Turn phone screen OFF (see only on laptop, saves battery)")
         
@@ -706,8 +706,8 @@ def screen_share(device: str):
         # Start screen mirroring
         if adb.start_screen_mirroring(turn_off_screen=turn_off_screen):
             console.print("[green]✓ Screen mirroring started![/green]")
-            console.print("[cyan]📱 Live screen is now displayed[/cyan]")
-            console.print("[cyan]⌨️  You can interact with the device using your mouse and keyboard[/cyan]")
+            console.print("[#C9962E]📱 Live screen is now displayed[/#C9962E]")
+            console.print("[#C9962E]⌨️  You can interact with the device using your mouse and keyboard[/#C9962E]")
             if turn_off_screen:
                 console.print("[dim]Tip: Physical phone screen is OFF but remains controllable[/dim]")
             console.print("[dim]Close the scrcpy window to stop mirroring[/dim]")
@@ -727,7 +727,7 @@ def admin_operations_menu(device: str):
     """Admin operations submenu."""
     while True:
         console.print("\n" + "="*50)
-        console.print("[bold cyan]⚙️  Admin Operations[/bold cyan]")
+        console.print("[bold #C9962E]⚙️  Admin Operations[/bold #C9962E]")
         console.print("="*50 + "\n")
         
         console.print("[1] 🗑️  Uninstall App")
@@ -741,7 +741,7 @@ def admin_operations_menu(device: str):
             package = select_app_for_admin_op(device)
             if package:
                 adb = get_adb_interface(device)
-                console.print(f"\n[bold cyan]🗑️  Uninstalling {package}...[/bold cyan]")
+                console.print(f"\n[bold #C9962E]🗑️  Uninstalling {package}...[/bold #C9962E]")
                 if adb.uninstall_app(package):
                     console.print(f"[bold green]✓ Successfully uninstalled {package}[/bold green]")
                 else:
@@ -751,7 +751,7 @@ def admin_operations_menu(device: str):
             package = select_app_for_admin_op(device)
             if package:
                 adb = get_adb_interface(device)
-                console.print(f"\n[bold cyan]▶️  Opening {package}...[/bold cyan]")
+                console.print(f"\n[bold #C9962E]▶️  Opening {package}...[/bold #C9962E]")
                 if adb.open_app(package):
                     console.print(f"[bold green]✓ Successfully opened {package}[/bold green]")
                 else:
@@ -761,7 +761,7 @@ def admin_operations_menu(device: str):
             package = select_app_for_admin_op(device)
             if package:
                 adb = get_adb_interface(device)
-                console.print(f"\n[bold cyan]⏹️  Force stopping {package}...[/bold cyan]")
+                console.print(f"\n[bold #C9962E]⏹️  Force stopping {package}...[/bold #C9962E]")
                 if adb.force_stop_app(package):
                     console.print(f"[bold green]✓ Successfully force stopped {package}[/bold green]")
                 else:
@@ -778,13 +778,13 @@ def display_device_info_panel(device: str):
     """Display comprehensive device information in panels."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]📱 Device Information[/bold cyan]\n")
+    console.print("\n[bold #C9962E]📱 Device Information[/bold #C9962E]\n")
     
     try:
         device_info = adb.get_comprehensive_device_info()
         
         console.print(Panel(
-            f"[bold cyan]Device Details[/bold cyan]\n"
+            f"[bold #C9962E]Device Details[/bold #C9962E]\n"
             f"[bold]Model:[/bold] {device_info['device_model']}\n"
             f"[bold]Manufacturer:[/bold] {device_info['manufacturer']}\n"
             f"[bold]Brand:[/bold] {device_info['brand']}\n"
@@ -792,7 +792,7 @@ def display_device_info_panel(device: str):
             f"[bold]Hardware:[/bold] {device_info['hardware']}\n"
             f"[bold]Build ID:[/bold] {device_info['build_id']}",
             title="🔧 Device Hardware",
-            border_style="cyan"
+            border_style="#C9962E"
         ))
         
         console.print(Panel(
@@ -822,7 +822,7 @@ def display_full_device_info(device: str):
     """Display complete device information including network, identifiers, etc."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]📱 Complete Device Information[/bold cyan]\n")
+    console.print("\n[bold #C9962E]📱 Complete Device Information[/bold #C9962E]\n")
     
     try:
         # Get basic info
@@ -837,7 +837,7 @@ def display_full_device_info(device: str):
             f"[bold]Hardware:[/bold] {basic_info['hardware']}\n"
             f"[bold]Build ID:[/bold] {basic_info['build_id']}",
             title="🔧 Device Hardware",
-            border_style="cyan"
+            border_style="#C9962E"
         ))
         
         # Display System Info
@@ -898,7 +898,7 @@ def display_full_device_info(device: str):
             f"[bold]Timezone:[/bold] {full_info.get('timezone', 'N/A')}\n"
             f"[bold]Locale:[/bold] {full_info.get('locale', 'N/A')}",
             title="🌍 Locale & Time",
-            border_style="cyan"
+            border_style="#C9962E"
         ))
         
         console.print("\n[dim]Press Enter to return to main menu...[/dim]")
@@ -915,7 +915,7 @@ def sensors_menu(device: str):
     # Now show the sensors menu
     while True:
         console.print("\n" + "="*50)
-        console.print("[bold cyan]📡 Sensor Monitoring[/bold cyan]")
+        console.print("[bold #C9962E]📡 Sensor Monitoring[/bold #C9962E]")
         console.print("="*50 + "\n")
         
         console.print("[1] 🔴 Live Hardware Usage")
@@ -943,8 +943,8 @@ def display_live_sensors(device: str):
     """Display ACTIVE hardware usage in real-time - continuously updates until user stops."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]🔴 Live Hardware Usage Monitor[/bold cyan]")
-    console.print("[dim cyan]Press Ctrl+C or type 'q' to exit | Real-time continuous monitoring[/dim cyan]\n")
+    console.print("\n[bold #C9962E]🔴 Live Hardware Usage Monitor[/bold #C9962E]")
+    console.print("[dim #C9962E]Press Ctrl+C or type 'q' to exit | Real-time continuous monitoring[/#C9962E]\n")
     
     import time
     import os
@@ -954,8 +954,8 @@ def display_live_sensors(device: str):
             # Clear previous output (optional - comment out if you want scrolling)
             # os.system('cls' if os.name == 'nt' else 'clear')
             
-            console.print("\n[bold cyan]🔴 Live Hardware Usage Monitor[/bold cyan]")
-            console.print("[dim cyan]Real-time detection of active hardware access...[/dim cyan]")
+            console.print("\n[bold #C9962E]🔴 Live Hardware Usage Monitor[/bold #C9962E]")
+            console.print("[dim #C9962E]Real-time detection of active hardware access...[/#C9962E]")
             console.print("[dim]Last update: " + time.strftime("%H:%M:%S") + "[/dim]\n")
             
             # Get current foreground app
@@ -987,9 +987,9 @@ def display_live_sensors(device: str):
             # Display current foreground app
             if current_app:
                 console.print(Panel(
-                    f"[bold cyan]🎯 App in Focus: [/bold cyan][bold yellow]{current_app_name}[/bold yellow]\n"
+                    f"[bold #C9962E]🎯 App in Focus: [/bold #C9962E][bold yellow]{current_app_name}[/bold yellow]\n"
                     f"[dim]({current_app})[/dim]",
-                    border_style="cyan",
+                    border_style="#C9962E",
                     padding=(1, 2)
                 ))
             else:
@@ -1134,7 +1134,7 @@ def display_live_sensors(device: str):
                 console.print("  [dim]⚪ No active location usage[/dim]")
             
             console.print()
-            console.print("[bold cyan]📊 Summary[/bold cyan]")
+            console.print("[bold #C9962E]📊 Summary[/bold #C9962E]")
             console.print(f"  Camera apps: {len(camera_apps)} active")
             console.print(f"  Mic apps: {len(mic_apps)} active")
             console.print(f"  GPS apps: {len(gps_apps)} active")
@@ -1150,7 +1150,7 @@ def display_live_sensors(device: str):
             time.sleep(2)
     
     except KeyboardInterrupt:
-        console.print("\n\n[bold cyan]✓ Monitoring stopped[/bold cyan]")
+        console.print("\n\n[bold #C9962E]✓ Monitoring stopped[/bold #C9962E]")
     except Exception as e:
         console.print(f"[red]❌ Error: {str(e)[:100]}[/red]")
         console.print("[dim]Ensure ADB connection is active.[/dim]")
@@ -1161,7 +1161,7 @@ def display_all_sensors(device: str):
     """Display all sensor values like CPU-Z (Accelerometer, Magnetometer, Gyroscope, etc)."""
     adb = get_adb_interface(device)
     
-    console.print("\n[bold cyan]📊 All Sensor Values (CPU-Z Style)[/bold cyan]\n")
+    console.print("\n[bold #C9962E]📊 All Sensor Values (CPU-Z Style)[/bold #C9962E]\n")
     
     try:
         sensor_values = adb.get_sensor_values_live()
@@ -1171,10 +1171,10 @@ def display_all_sensors(device: str):
             console.print("[dim]Try moving the device to trigger sensor readings[/dim]")
             return
         
-        console.print(f"[bold cyan]Found {len(sensor_values)} sensors[/bold cyan]\n")
+        console.print(f"[bold #C9962E]Found {len(sensor_values)} sensors[/bold #C9962E]\n")
         
         # Display sensors in organized table format
-        table = Table(box=box.ROUNDED, border_style="cyan")
+        table = Table(box=box.ROUNDED, border_style="#C9962E")
         table.add_column("Sensor Type", style="magenta", width=30)
         table.add_column("Values", style="green")
         
@@ -1185,12 +1185,76 @@ def display_all_sensors(device: str):
         
         console.print(table)
         
-        console.print("\n[dim cyan]Note: Sensor values are continuously read from device.[/dim cyan]")
-        console.print("[dim cyan]Move your device to see accelerometer, gyroscope, and magnetometer updates.[/dim cyan]")
+        console.print("\n[dim #C9962E]Note: Sensor values are continuously read from device.[/#C9962E]")
+        console.print("[dim #C9962E]Move your device to see accelerometer, gyroscope, and magnetometer updates.[/#C9962E]")
     
     except Exception as e:
         console.print(f"[red]❌ Error getting sensor values: {str(e)[:100]}[/red]")
         console.print("[dim]Ensure ADB connection is active and device has sensors.[/dim]")
+
+
+def doctor_mode():
+    """Menu 12 — report-only environment check via the shared engine.
+
+    Same Doctor the desktop/TUI show: installed packages, tool states
+    and notes. Nothing is installed or downloaded here (the legacy
+    startup auto-install path is deliberately not reused)."""
+    try:
+        from vscanner.core.models import model_to_dict
+        from vscanner.services.doctor import collect_dependency_report
+
+        report = model_to_dict(collect_dependency_report())
+    except Exception as exc:
+        console.print(Panel(
+            f"[#E06C5B]Doctor could not run: {exc}[/#E06C5B]\n"
+            "[dim]Open Settings (9) to check the ADB path, then retry.[/dim]",
+            title="Doctor", border_style="#E06C5B", box=box.ROUNDED,
+        ))
+        return
+
+    console.print(Panel(
+        f"[bold]Python:[/bold] {report.get('python_version', 'unknown')}\n"
+        "[dim]Report-only — nothing was installed or downloaded.[/dim]",
+        title="[bold #C9962E]Doctor[/bold #C9962E]",
+        border_style="#C9962E", box=box.ROUNDED,
+    ))
+
+    pkg_table = Table(title="Python packages", box=box.ROUNDED)
+    pkg_table.add_column("Package", style="#E8E2D5")
+    pkg_table.add_column("Status")
+    for pkg in report.get("packages", []) or []:
+        if isinstance(pkg, dict):
+            installed = bool(pkg.get("installed"))
+            name = pkg.get("name", "unknown")
+        else:
+            installed, name = False, str(pkg)
+        pkg_table.add_row(
+            name,
+            "[#6FA876]✓ installed[/#6FA876]" if installed else "[#E06C5B]✗ missing[/#E06C5B]",
+        )
+    console.print(pkg_table)
+
+    tool_table = Table(title="External tools", box=box.ROUNDED)
+    tool_table.add_column("Tool", style="#E8E2D5")
+    tool_table.add_column("State")
+    tool_table.add_column("Version")
+    for tool in report.get("tools", []) or []:
+        if isinstance(tool, dict):
+            state = str(tool.get("state", "unknown"))
+            version = str(tool.get("version") or "unknown")
+            name = str(tool.get("tool", "unknown"))
+        else:
+            state, version, name = "unknown", "unknown", str(tool)
+        tool_table.add_row(name, state, version)
+    console.print(tool_table)
+
+    notes = report.get("notes", []) or []
+    if notes:
+        console.print(Panel(
+            "\n".join(f"· {note}" for note in notes),
+            title="Notes", border_style="#A79B86", box=box.ROUNDED,
+        ))
+    console.input("[dim]Press Enter to continue...[/dim]")
 
 
 def main_menu():
@@ -1198,7 +1262,7 @@ def main_menu():
     while True:
         print_main_menu()
 
-        choice = console.input("[bold cyan]Select option (1-12): [/bold cyan]")
+        choice = console.input("[bold #C9962E]Select option (1-13): [/bold #C9962E]")
 
         if choice == "1":
             return "list"
@@ -1225,7 +1289,7 @@ def main_menu():
             return "change_device"
 
         elif choice == "9":
-            console.print("\n[cyan]Reconfiguring ADB path...[/cyan]")
+            console.print("\n[#C9962E]Reconfiguring ADB path...[/#C9962E]")
             from adb_setup import interactive_adb_setup
             interactive_adb_setup()
 
@@ -1236,19 +1300,22 @@ def main_menu():
             return "forensics"
 
         elif choice == "12":
+            doctor_mode()
+
+        elif choice == "13":
             print_footer()
             sys.exit(0)
 
         else:
-            console.print("[red]❌ Invalid choice. Please select 1-12.[/red]")
+            console.print("[red]❌ Invalid choice. Please select 1-13.[/red]")
             console.input("[dim]Press Enter to continue...[/dim]")
 
 
 def _display_app_report(report):
     """Display a single app security report."""
     console.print(Panel(
-        f"[bold cyan]📊 Security Analysis: {report.app_name}[/bold cyan]",
-        border_style="cyan"
+        f"[bold #C9962E]📊 Security Analysis: {report.app_name}[/bold #C9962E]",
+        border_style="#C9962E"
     ))
     
     console.print(f"\n[bold]Package:[/bold] {report.package_name}")
@@ -1293,7 +1360,7 @@ def _display_app_report(report):
     
     # Recommendations
     if hasattr(report, 'recommendations') and report.recommendations:
-        console.print(f"\n[bold cyan]💡 Recommendations:[/bold cyan]")
+        console.print(f"\n[bold #C9962E]💡 Recommendations:[/bold #C9962E]")
         for rec in report.recommendations:
             console.print(f"  • {rec}")
 
@@ -1308,13 +1375,13 @@ def _display_scan_summary(full_report):
         security_score = 0
     
     console.print(Panel(
-        f"[bold cyan]📊 Scan Summary[/bold cyan]\n"
+        f"[bold #C9962E]📊 Scan Summary[/bold #C9962E]\n"
         f"[bold]Total Apps Scanned:[/bold] {full_report.total_apps}\n"
         f"[bold red]High Risk:[/bold red] {full_report.high_risk_apps}\n"
         f"[bold yellow]Medium Risk:[/bold yellow] {full_report.medium_risk_apps}\n"
         f"[bold green]Low Risk:[/bold green] {full_report.low_risk_apps}\n\n"
         f"[bold]Device Security Score:[/bold] {security_score}/100",
-        border_style="cyan"
+        border_style="#C9962E"
     ))
 
 
@@ -1325,7 +1392,7 @@ def _display_high_risk_apps(full_report):
     if high_risk:
         console.print(f"\n[bold red]⚠️ HIGH RISK APPS ({len(high_risk)}):[/bold red]\n")
         table = Table(box=box.ROUNDED)
-        table.add_column("App", style="cyan")
+        table.add_column("App", style="#C9962E")
         table.add_column("Package", style="green")
         table.add_column("Risk Score", style="red")
         
@@ -1347,7 +1414,7 @@ def main():
     os.system('cls' if os.name == 'nt' else 'clear')
 
     # Run auto-setup to check/install required tools
-    console.print("[bold cyan]Initializing V Scanner...[/bold cyan]")
+    console.print("[bold #C9962E]Initializing V Scanner...[/bold #C9962E]")
     if not check_and_setup():
         console.print("[yellow]⚠️  Some setup issues detected, but trying to continue...[/yellow]")
 
@@ -1365,7 +1432,7 @@ def main():
     print_startup_animation()
 
     # Configure ADB
-    console.print("\n[cyan]⚙️  Configuring Android Debug Bridge...[/cyan]")
+    console.print("\n[#C9962E]⚙️  Configuring Android Debug Bridge...[/#C9962E]")
     adb_result = find_adb()
 
     if not adb_result:
@@ -1375,7 +1442,7 @@ def main():
     console.print(f"[green]✓ ADB ready: {adb_result}[/green]")
 
     # Scan for Android devices
-    console.print("\n[cyan]🔍 Scanning for Android devices...[/cyan]\n")
+    console.print("\n[#C9962E]🔍 Scanning for Android devices...[/#C9962E]\n")
 
     devices = get_available_devices()
 

@@ -16,43 +16,44 @@ import time
 console = Console()
 
 
-# Color schemes - GEMINI inspired
+# Color schemes - graphite & brass, matching the desktop/TUI identity
 COLORS = {
-    "primary": "#5E35B1",      # Deep purple
-    "secondary": "#00BCD4",    # Cyan
-    "accent": "#FF5722",       # Deep orange
-    "success": "#4CAF50",      # Green
-    "warning": "#FFC107",      # Amber
-    "danger": "#F44336",       # Red
-    "info": "#2196F3",         # Blue
+    "primary": "#C9962E",      # brass — brand accent
+    "secondary": "#A79B86",    # warm muted grey
+    "accent": "#EBCB7A",       # pale brass highlight
+    "success": "#6FA876",      # sage green
+    "warning": "#E08A3C",      # copper orange
+    "danger": "#E06C5B",       # brick red
+    "info": "#8AA5B8",         # steel blue
 }
 
 
 def print_gradient_banner():
-    """Print an impressive V-SCANNER banner."""
-    banner_text = """
-    ╔════════════════════════════════════════════════════════════════════╗
-    ║                                                                    ║
-    ║                     [bold cyan]🔒 V-SCANNER 2.0[/bold cyan]                     ║
-    ║            [bold magenta]Mobile Security & Privacy Auditor[/bold magenta]               ║
-    ║                                                                    ║
-    ║          [bold yellow]🔐 Scan • Analyze • Protect • Defend[/bold yellow]               ║
-    ║                                                                    ║
-    ║        Version 2.0 | Enterprise Security | Real-time Analysis    ║
-    ║                                                                    ║
-    ╚════════════════════════════════════════════════════════════════════╝
-    """
-    console.print(banner_text)
+    """Print the brass-on-graphite V-Scanner banner."""
+    from rich.text import Text as RichText
+
+    body = RichText.from_markup(
+        "[bold #C9962E]V-SCANNER 3.0[/bold #C9962E]\n"
+        "[#E8E2D5]Mobile Security & Privacy Auditor[/#E8E2D5]\n"
+        "[dim #A79B86]Scan • Analyze • Protect • Defend[/dim #A79B86]\n"
+        "[dim]Local-only · evidence-based · nothing phoned home[/dim]"
+    )
+    console.print(Panel(
+        Align.center(body),
+        border_style="#C9962E",
+        box=box.ROUNDED,
+        padding=(1, 4),
+    ))
 
 
 def print_startup_animation():
     """Print animated startup sequence."""
     steps = [
-        "[bold cyan]   ▹ Initializing Security Engine[/bold cyan]",
-        "[bold cyan]   ▹ Loading Vulnerability Database[/bold cyan]",
-        "[bold cyan]   ▹ Connecting to Android Device[/bold cyan]",
-        "[bold cyan]   ▹ Syncing Device Configuration[/bold cyan]",
-        "[bold cyan]   ▹ Preparing Analysis Framework[/bold cyan]",
+        "[bold #C9962E]   ▹ Initializing Security Engine[/bold #C9962E]",
+        "[bold #C9962E]   ▹ Loading Vulnerability Database[/bold #C9962E]",
+        "[bold #C9962E]   ▹ Connecting to Android Device[/bold #C9962E]",
+        "[bold #C9962E]   ▹ Syncing Device Configuration[/bold #C9962E]",
+        "[bold #C9962E]   ▹ Preparing Analysis Framework[/bold #C9962E]",
     ]
     
     for step in steps:
@@ -60,14 +61,14 @@ def print_startup_animation():
         for _ in range(3):
             time.sleep(0.1)
             console.print(".", end="", highlight=False)
-        console.print(" [bold green]✓[/bold green]")
+        console.print(" [#6FA876]✓[/#6FA876]")
         time.sleep(0.2)
     
     console.print()
 
 
 def print_main_menu(device_info: str = None):
-    """Print styled main menu."""
+    """Print styled main menu (brass panel, honest ADB status line)."""
     menu_items = [
         ("1", "📱", "List Applications", "View all installed apps"),
         ("2", "🔍", "Analyze Single App", "Deep security analysis"),
@@ -80,32 +81,69 @@ def print_main_menu(device_info: str = None):
         ("9", "⚙️ ", "Reconfigure ADB", "Update ADB settings"),
         ("10", "📸", "Screen Share", "View connected phone screen"),
         ("11", "🔍", "Digital Forensics", "Forensic evidence extraction"),
-        ("12", "❌", "Exit", "Close application"),
+        ("12", "🩺", "Doctor", "Environment & dependency report (read-only)"),
+        ("13", "❌", "Exit", "Close application"),
     ]
 
-    console.print("\n[bold cyan]╔════════════════════════════════════════╗[/bold cyan]")
-    console.print("[bold cyan]║[/bold cyan]         🔒 MAIN MENU - V SCANNER              [bold cyan]║[/bold cyan]")
-    console.print("[bold cyan]╚════════════════════════════════════════╝[/bold cyan]\n")
+    status = device_info
+    if not status:
+        status = None
+        try:
+            # Engine config is authoritative (the desktop/TUI write it);
+            # the legacy cli/adb_config.json is only a fallback. Never
+            # let legacy probing print DEBUG noise into the menu.
+            import contextlib
+            import io
+            import json as _json
 
-    for num, icon, title, desc in menu_items:
-        if num == "12":
-            console.print()
+            from vscanner.core.paths import config_dir as _config_dir
 
-        if num == "12":
-            color = "red"
-        elif num in ["7", "8", "9", "10", "11"]:
-            color = "yellow"
-        else:
-            color = "cyan"
+            cfg_path = _config_dir() / "config.json"
+            if cfg_path.is_file():
+                saved = _json.loads(cfg_path.read_text(encoding="utf-8")).get("adb_path")
+                if saved:
+                    status = f"ADB bridge: {saved}"
+        except Exception:
+            status = None
+        if not status:
+            try:
+                from adb_setup import get_adb_path
 
-        console.print(f"  [bold {color}]{num:<2}[/bold {color}]  {icon}  [bold white]{title:<25}[/bold white]  {desc}")
-    
-    console.print(f"\n  [dim]─────────────────────────────────────[/dim]")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    adb_path = get_adb_path()
+                status = (
+                    f"ADB bridge: {adb_path}"
+                    if adb_path
+                    else "ADB bridge: not configured — press 9 to set it up"
+                )
+            except Exception:
+                status = "ADB bridge: not configured — press 9 to set it up"
+    console.print(f"\n[dim #A79B86]{status}[/dim #A79B86]\n")
 
+    table = Table(show_header=False, box=None, padding=(0, 1))
+    table.add_column("num", width=4, no_wrap=True)
+    table.add_column("title", width=28, no_wrap=True)
+    table.add_column("desc")
+
+    for num, _icon, title, desc in menu_items:
+        num_style = "#E06C5B" if num == "13" else "#C9962E"
+        table.add_row(
+            f"[bold {num_style}]{num}[/bold {num_style}]",
+            f"[bold #E8E2D5]{title:<25}[/bold #E8E2D5]",
+            f"[#A79B86]{desc}[/#A79B86]",
+        )
+
+    console.print(Panel(
+        table,
+        title="[bold #C9962E]MAIN MENU[/bold #C9962E]",
+        border_style="#C9962E",
+        box=box.ROUNDED,
+        padding=(1, 2),
+    ))
 
 def print_device_selector_animation(devices: List[str]):
     """Print animated device selection."""
-    console.print("\n[bold cyan]🔍 Scanning for Android Devices...[/bold cyan]\n")
+    console.print("\n[bold #C9962E]🔍 Scanning for Android Devices...[/bold #C9962E]\n")
     
     spinner_chars = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
     
@@ -118,10 +156,10 @@ def print_device_selector_animation(devices: List[str]):
     time.sleep(0.3)
     
     # Display devices
-    table = Table(box=box.ROUNDED, border_style="cyan")
-    table.add_column("[bold cyan]#[/bold cyan]", style="yellow", width=3)
-    table.add_column("[bold cyan]Device ID[/bold cyan]", style="cyan")
-    table.add_column("[bold cyan]Status[/bold cyan]", style="green")
+    table = Table(box=box.ROUNDED, border_style="#C9962E")
+    table.add_column("[bold #C9962E]#[/bold #C9962E]", style="yellow", width=3)
+    table.add_column("[bold #C9962E]Device ID[/bold #C9962E]", style="#C9962E")
+    table.add_column("[bold #C9962E]Status[/bold #C9962E]", style="green")
     
     for i, device in enumerate(devices, 1):
         table.add_row(str(i), device, "[bold green]●[/bold green] Connected")
@@ -135,10 +173,10 @@ def print_scanning_progress(current: int, total: int, app_name: str):
     filled = int(percent / 5)
     empty = 20 - filled
     
-    progress_bar = f"[bold cyan]{'█' * filled}{'░' * empty}[/bold cyan]"
+    progress_bar = f"[bold #C9962E]{'█' * filled}{'░' * empty}[/bold #C9962E]"
     
     console.print(
-        f"\n  [bold cyan]Scanning:[/bold cyan] {app_name:<30} "
+        f"\n  [bold #C9962E]Scanning:[/bold #C9962E] {app_name:<30} "
         f"{progress_bar} {percent:>5.1f}%\n",
         end="\r"
     )
@@ -161,31 +199,31 @@ def print_security_score_card(score: int, total_apps: int, risk_breakdown: Dict[
     score_display = f"[bold {score_color}]{score}[/bold {score_color}]"
     
     card = f"""
-[bold cyan]┌─────────────────────────────────────┐[/bold cyan]
-[bold cyan]│[/bold cyan]      [bold magenta]DEVICE SECURITY SCORE[/bold magenta]          [bold cyan]│[/bold cyan]
-[bold cyan]├─────────────────────────────────────┤[/bold cyan]
-[bold cyan]│[/bold cyan]                                       [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]         {emoji} [{score_display}/100]                      [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]                                       [bold cyan]│[/bold cyan]
-[bold cyan]├─────────────────────────────────────┤[/bold cyan]
-[bold cyan]│[/bold cyan]  [bold white]Total Apps:[/bold white]    {str(total_apps):<20}  [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]  [bold red]🔴 High Risk:[/bold red]   {str(risk_breakdown.get('high', 0)):<20}  [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]  [bold yellow]🟡 Medium Risk:[/bold yellow]  {str(risk_breakdown.get('medium', 0)):<20}  [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]  [bold green]🟢 Low Risk:[/bold green]    {str(risk_breakdown.get('low', 0)):<20}  [bold cyan]│[/bold cyan]
-[bold cyan]│[/bold cyan]                                       [bold cyan]│[/bold cyan]
-[bold cyan]└─────────────────────────────────────┘[/bold cyan]
+[bold #C9962E]┌─────────────────────────────────────┐[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]      [bold magenta]DEVICE SECURITY SCORE[/bold magenta]          [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]├─────────────────────────────────────┤[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]                                       [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]         {emoji} [{score_display}/100]                      [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]                                       [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]├─────────────────────────────────────┤[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]  [bold white]Total Apps:[/bold white]    {str(total_apps):<20}  [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]  [bold red]🔴 High Risk:[/bold red]   {str(risk_breakdown.get('high', 0)):<20}  [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]  [bold yellow]🟡 Medium Risk:[/bold yellow]  {str(risk_breakdown.get('medium', 0)):<20}  [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]  [bold green]🟢 Low Risk:[/bold green]    {str(risk_breakdown.get('low', 0)):<20}  [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]│[/bold #C9962E]                                       [bold #C9962E]│[/bold #C9962E]
+[bold #C9962E]└─────────────────────────────────────┘[/bold #C9962E]
     """
     console.print(card)
 
 
 def print_app_analysis_header(app_name: str, package: str):
     """Print styled app analysis header."""
-    console.print("\n[bold cyan]╔════════════════════════════════════════════╗[/bold cyan]")
-    console.print(f"[bold cyan]║[/bold cyan]  [bold magenta]🔎 SECURITY ANALYSIS[/bold magenta]")
-    console.print("[bold cyan]║[/bold cyan]")
-    console.print(f"[bold cyan]║[/bold cyan]  [bold cyan]Application:[/bold cyan] {app_name}")
-    console.print(f"[bold cyan]║[/bold cyan]  [bold cyan]Package:[/bold cyan] {package}")
-    console.print("[bold cyan]╚════════════════════════════════════════════╝[/bold cyan]\n")
+    console.print("\n[bold #C9962E]╔════════════════════════════════════════════╗[/bold #C9962E]")
+    console.print(f"[bold #C9962E]║[/bold #C9962E]  [bold magenta]🔎 SECURITY ANALYSIS[/bold magenta]")
+    console.print("[bold #C9962E]║[/bold #C9962E]")
+    console.print(f"[bold #C9962E]║[/bold #C9962E]  [bold #C9962E]Application:[/bold #C9962E] {app_name}")
+    console.print(f"[bold #C9962E]║[/bold #C9962E]  [bold #C9962E]Package:[/bold #C9962E] {package}")
+    console.print("[bold #C9962E]╚════════════════════════════════════════════╝[/bold #C9962E]\n")
 
 
 def print_permission_alert(permission: str, risk_level: str, description: str):
@@ -201,7 +239,7 @@ def print_permission_alert(permission: str, risk_level: str, description: str):
         color = "green"
     
     risk_display = f"[bold {color}]{risk_level}[/bold {color}]"
-    console.print(f"  {icon} {risk_display} [bold cyan]{permission}[/bold cyan] - {description}")
+    console.print(f"  {icon} {risk_display} [bold #C9962E]{permission}[/bold #C9962E] - {description}")
 
 
 def print_loading_spinner(message: str = "Loading", duration: float = 1.0):
@@ -245,19 +283,19 @@ def print_warning_message(title: str, message: str):
 def print_info_message(title: str, message: str):
     """Print an info message."""
     console.print(Panel(
-        f"[bold cyan]{title}[/bold cyan]\n\n{message}",
-        border_style="cyan",
+        f"[bold #C9962E]{title}[/bold #C9962E]\n\n{message}",
+        border_style="#C9962E",
         padding=(1, 2)
     ))
 
 
 def print_risk_summary_table(apps_by_risk: Dict[str, List]):
     """Print a summary of apps by risk level."""
-    table = Table(title="[bold]Risk Analysis Summary[/bold]", box=box.ROUNDED, border_style="cyan")
+    table = Table(title="[bold]Risk Analysis Summary[/bold]", box=box.ROUNDED, border_style="#C9962E")
     
     table.add_column("Risk Level", style="bold")
     table.add_column("Count", style="yellow")
-    table.add_column("Top Apps", style="cyan")
+    table.add_column("Top Apps", style="#C9962E")
     
     for risk, apps in apps_by_risk.items():
         if risk == "HIGH":
@@ -308,7 +346,7 @@ def print_scan_complete_animation():
 
 def print_footer():
     """Print styled footer."""
-    console.print("\n[bold cyan]╔════════════════════════════════════════╗[/bold cyan]")
-    console.print("[bold cyan]║[/bold cyan]     [bold yellow]V Scanner 2.0[/bold yellow] • Enterprise Security Edition")
-    console.print("[bold cyan]║[/bold cyan]     [bold dim]Powered by Android Security Framework[/bold dim]")
-    console.print("[bold cyan]╚════════════════════════════════════════╝[/bold cyan]\n")
+    console.print("\n[bold #C9962E]╔════════════════════════════════════════╗[/bold #C9962E]")
+    console.print("[bold #C9962E]║[/bold #C9962E]     [bold yellow]V Scanner 2.0[/bold yellow] • Enterprise Security Edition")
+    console.print("[bold #C9962E]║[/bold #C9962E]     [bold dim]Powered by Android Security Framework[/bold dim]")
+    console.print("[bold #C9962E]╚════════════════════════════════════════╝[/bold #C9962E]\n")

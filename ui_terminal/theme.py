@@ -26,7 +26,9 @@ from textual.theme import Theme
 
 __all__ = [
     "VSCANNER_THEME",
+    "VSCANNER_LIGHT_THEME",
     "THEME_NAME",
+    "LIGHT_THEME_NAME",
     "APP_TCSS",
     "SECTION_TCSS",
     "WORKSPACE_TCSS",
@@ -38,24 +40,41 @@ __all__ = [
 ]
 
 THEME_NAME = "vscanner-dark"
+LIGHT_THEME_NAME = "vscanner-light"
 
 APP_TITLE = "V-Scanner 3.0"
 
 BRAND_TAGLINE = "Android security auditing — local, offline, evidence-based"
 
-# --- color token roles (the palette) -------------------------------------- #
+# --- color token roles (graphite + brass, matching the desktop app) ------ #
+# Warm near-black canvas/panels, brass as the single action accent, muted
+# warm secondary text. Severity colours stay institutional (sage success,
+# copper warning, brick error) so they never compete with the brass.
 
-_BACKGROUND = "#0a0e14"      # deep slate canvas
-_SURFACE = "#10161e"         # card / widget body over the canvas
-_PANEL = "#141c26"           # raised panel (rail, cards)
-_BOOST = "#1b2634"           # hover/selection raise over panel
-_FOREGROUND = "#d4dde6"      # primary text
-_PRIMARY = "#3ecfc4"         # restrained teal accent — actions & focus
-_SECONDARY = "#8ba2b8"       # muted slate — secondary text
-_ACCENT = "#c9a54a"          # sparing gold highlight — brand marker
-_SUCCESS = "#47c07a"
-_WARNING = "#e0a437"
-_ERROR = "#e05561"
+_BACKGROUND = "#141210"      # warm graphite canvas
+_SURFACE = "#1B1813"         # card / widget body over the canvas
+_PANEL = "#211D16"           # raised panel (rail, cards)
+_BOOST = "#2A251C"           # hover/selection raise over panel
+_FOREGROUND = "#E8E2D5"      # warm off-white primary text
+_PRIMARY = "#D9A441"         # brass — actions & focus (matches desktop)
+_SECONDARY = "#A79B86"       # warm muted — secondary text
+_ACCENT = "#EBCB7A"          # pale brass highlight — brand marker
+_SUCCESS = "#6FA876"
+_WARNING = "#E08A3C"
+_ERROR = "#E06C5B"
+
+# Light counterpart: warm paper surfaces, dark brass primary.
+_L_BACKGROUND = "#F5F1E8"
+_L_SURFACE = "#FFFFFF"
+_L_PANEL = "#FBF8F1"
+_L_BOOST = "#EFE7D8"
+_L_FOREGROUND = "#26221A"
+_L_PRIMARY = "#9A7018"
+_L_SECONDARY = "#6B6250"
+_L_ACCENT = "#8A6414"
+_L_SUCCESS = "#3E7A4C"
+_L_WARNING = "#B25E1E"
+_L_ERROR = "#C03A2B"
 
 VSCANNER_THEME = Theme(
     name=THEME_NAME,
@@ -74,6 +93,26 @@ VSCANNER_THEME = Theme(
     variables={
         # extra named tokens used by the TUI CSS below
         "vs-muted": _SECONDARY,
+        "vs-rail-width": "22",
+    },
+)
+
+VSCANNER_LIGHT_THEME = Theme(
+    name=LIGHT_THEME_NAME,
+    primary=_L_PRIMARY,
+    secondary=_L_SECONDARY,
+    warning=_L_WARNING,
+    error=_L_ERROR,
+    success=_L_SUCCESS,
+    accent=_L_ACCENT,
+    foreground=_L_FOREGROUND,
+    background=_L_BACKGROUND,
+    surface=_L_SURFACE,
+    panel=_L_PANEL,
+    boost=_L_BOOST,
+    dark=False,
+    variables={
+        "vs-muted": _L_SECONDARY,
         "vs-rail-width": "22",
     },
 )
@@ -353,6 +392,27 @@ SCAN_TCSS = """
     width: 1fr;
 }
 
+#scan-package-hint {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#scan-severity-row {
+    height: auto;
+    margin: 1 0;
+}
+
+#scan-severity-row > Label {
+    width: auto;
+    margin-right: 1;
+    content-align: left middle;
+}
+
+#scan-severity-row Button {
+    width: auto;
+    margin-right: 1;
+}
+
 #scan-scope-state {
     color: $vs-muted;
     height: auto;
@@ -480,6 +540,22 @@ STAGE08_TCSS = """
 
 #fx-input {
     width: 1fr;
+}
+
+#mon-interval-row {
+    height: auto;
+    margin: 1 0;
+}
+
+#mon-interval-row > Label {
+    width: auto;
+    margin-right: 1;
+    content-align: left middle;
+}
+
+#mon-interval-row Button {
+    width: auto;
+    margin-right: 1;
 }
 
 #ack-box {

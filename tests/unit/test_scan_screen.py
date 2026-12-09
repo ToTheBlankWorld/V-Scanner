@@ -12,7 +12,7 @@ import asyncio
 import time
 from typing import Optional, Tuple
 
-from textual.widgets import DataTable, Input, Label
+from textual.widgets import Button, DataTable, Input, Label
 
 from ui_terminal.app import VScannerApp
 from ui_terminal.screens.scan import ScanScreen
@@ -715,6 +715,38 @@ class TestFindingsExplorer:
                 screen.query_one("#scan-findings-count", Label))
             assert "0 of 2" in text
             assert tuple(screen._findings) == original
+
+    async def test_severity_buttons_set_threshold_and_package_hint(
+        self, tmp_path,
+    ) -> None:
+        app, _backend = _explorer_app(tmp_path)
+        async with app.run_test() as pilot:
+            screen = await open_scan(pilot, _backend)
+            _explorer_screen(screen)
+            crit_btn = screen.query_one("#sev-critical", Button)
+            # The row may sit below the fold at test sizes; deliver the
+            # real Button.Pressed message its handler consumes.
+            screen.on_button_pressed(Button.Pressed(crit_btn))
+            await pilot.pause()
+            assert screen._severity_min is FindingSeverity.CRITICAL
+            assert crit_btn.variant == "primary"
+            table = screen.query_one("#scan-findings", DataTable)
+            assert table.row_count == 1
+            all_btn = screen.query_one("#sev-all", Button)
+            screen.on_button_pressed(Button.Pressed(all_btn))
+            await pilot.pause()
+            assert screen._severity_min is None
+            assert table.row_count == 2
+            # Package hint reacts to typed text before any scan starts.
+            package_input = screen.query_one("#scan-package", Input)
+            package_input.value = "com.example.app"
+            await pilot.pause()
+            hint = _text_of(screen.query_one("#scan-package-hint", Label))
+            assert "single-app target: com.example.app" in hint
+            package_input.value = "not a package"
+            await pilot.pause()
+            hint = _text_of(screen.query_one("#scan-package-hint", Label))
+            assert "engine refuses" in hint
 
     async def test_text_filter_matches_title_and_detail(
         self, tmp_path,

@@ -44,8 +44,9 @@ from vscanner.services.config import ConfigService
 from ui_terminal import sections as reg
 from ui_terminal.backend import DeviceBackend, WorkspaceBackend
 from ui_terminal.theme import (
-    APP_TCSS, REPORTS_TCSS, SCAN_TCSS, SECTION_TCSS, STAGE08_TCSS,
-    THEME_NAME, VSCANNER_THEME, WORKSPACE_TCSS,
+    APP_TCSS, LIGHT_THEME_NAME, REPORTS_TCSS, SCAN_TCSS, SECTION_TCSS,
+    STAGE08_TCSS, THEME_NAME, VSCANNER_LIGHT_THEME, VSCANNER_THEME,
+    WORKSPACE_TCSS,
 )
 
 __all__ = ["VScannerApp", "VScannerCommands", "main", "SECTION_TCSS", "APP_TCSS"]
@@ -79,6 +80,12 @@ class VScannerCommands(Provider):
             "doctor refresh environment check report",
             "report-only environment check",
             _make_goto(app, "doctor"),
+        ))
+        entries.append((
+            "Toggle light/dark theme",
+            "theme toggle light dark appearance graphite paper",
+            "switch between graphite (dark) and paper (light)",
+            _make_toggle_theme(app),
         ))
         entries.append((
             "Quit V-Scanner",
@@ -117,6 +124,15 @@ def _make_goto(app: App, section_id: str) -> Callable[[], None]:
     return go
 
 
+def _make_toggle_theme(app: App) -> Callable[[], None]:
+    vscanner_app = cast("VScannerApp", app)
+
+    def toggle() -> None:
+        vscanner_app.action_toggle_theme()
+
+    return toggle
+
+
 class VScannerApp(App):
     """The V-Scanner terminal application shell."""
 
@@ -143,6 +159,7 @@ class VScannerApp(App):
         Binding("e", "goto('doctor')", "Doctor"),
         Binding("s", "goto('settings')", "Settings"),
         Binding("f1", "goto('help')", "Help & keys"),
+        Binding("ctrl+t", "toggle_theme", "Toggle light/dark theme"),
         Binding("escape", "goto('dashboard')", "Back to dashboard", show=False),
     ]
     """Direct navigation keys; ctrl+q (quit) and ctrl+p (palette) are
@@ -185,6 +202,7 @@ class VScannerApp(App):
 
     def on_mount(self) -> None:
         self.register_theme(VSCANNER_THEME)
+        self.register_theme(VSCANNER_LIGHT_THEME)
         self.theme = THEME_NAME
         # Startup pushes the dashboard onto Textual's internal default
         # screen; after this, every stack entry carries a result callback,
@@ -245,6 +263,13 @@ class VScannerApp(App):
     def action_goto(self, section_id: str) -> None:
         """Binding target for direct navigation keys."""
         self.switch_to_section(section_id)
+
+    def action_toggle_theme(self) -> None:
+        """Cycle graphite (dark) <-> paper (light); same tokens, both themes."""
+        self.theme = LIGHT_THEME_NAME if self.theme == THEME_NAME else THEME_NAME
+        self.notify(
+            f"Theme: {self.theme}", title="Appearance", severity="information",
+        )
 
     async def action_quit(self) -> None:
         """Quit with engine cleanup: the job engine gets its documented
