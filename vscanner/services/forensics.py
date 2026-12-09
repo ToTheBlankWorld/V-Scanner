@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, Optional, Protocol, Tuple
 
-from vscanner.core.errors import ForensicsError, InputValidationError
+from vscanner.core.errors import ConfirmationInvalid, ForensicsError, InputValidationError
 from vscanner.core.events import OperationConfirmation
 from vscanner.core.models import CaseManifest, FileRecord
 from vscanner.services.admin import validate_confirmation
@@ -317,6 +317,21 @@ class ForensicsService:
         """
         case_path = self.case_path(manifest)
         note_op = "wifi_networks"
+        # Gate FIRST, before touching the device: a cleartext request must
+        # carry a fresh confirmation bound to this exact action reference
+        # (the UI's explicit double-confirm mints
+        # reference="wifi_cleartext_psk"). Any other fresh token — e.g. one
+        # minted for a different operation — is refused here, not after
+        # the secrets have already been read off the device.
+        if acknowledge_cleartext_psk is not None:
+            validate_confirmation(acknowledge_cleartext_psk,
+                                  "wifi_cleartext_psk")
+            if acknowledge_cleartext_psk.reference.strip() != "wifi_cleartext_psk":
+                raise ConfirmationInvalid(
+                    "cleartext WiFi extraction requires the explicit "
+                    "wifi_cleartext_psk confirmation reference",
+                    {"action_ref": "wifi_cleartext_psk"},
+                )
         try:
             result = self._transport.run_text(
                 ("shell", "su", "-c", "cat /data/misc/wifi/wpa_supplicant.conf"),
@@ -342,8 +357,7 @@ class ForensicsService:
         extras: list[tuple[str, str]] = [(note_op, applied)]
 
         if acknowledge_cleartext_psk is not None:
-            validate_confirmation(acknowledge_cleartext_psk,
-                                  "wifi_cleartext_psk")
+            # Already validated (freshness + exact reference) above.
             cleartext_path = case_path / "wifi_networks_cleartext.txt"
             _write_text_bytes(cleartext_path, out)
             extras.append((note_op,

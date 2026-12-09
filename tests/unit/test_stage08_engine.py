@@ -650,6 +650,22 @@ class TestForensicsWifiAndReport:
             service.extract_wifi_networks(
                 manifest, acknowledge_cleartext_psk=stale)
 
+    def test_wrong_reference_cleartext_confirmation_refused(
+            self, tmp_path: Path) -> None:
+        # A fresh token minted for some other purpose must not unlock
+        # cleartext WiFi secrets (deep-test finding, 2026-12-09): the
+        # service binds the token to the exact action reference.
+        adb = FakeAdb(responses=[])
+        service, manifest = self._mk(adb, tmp_path, "case_wifi5")
+        adb.responses = [(self._PSK_DUMP, "", 0)]
+        bogus = _confirmation("some-other-operation")
+        with pytest.raises(ConfirmationInvalid):
+            service.extract_wifi_networks(
+                manifest, acknowledge_cleartext_psk=bogus)
+        case_dir = tmp_path / "cases" / "case_wifi5"
+        assert not (case_dir / "wifi_networks_cleartext.txt").exists()
+        assert not (case_dir / "wifi_networks.txt").exists()
+
     def test_confirmed_cleartext_writes_raw_with_recorded_preset(
             self, tmp_path: Path) -> None:
         adb = FakeAdb(responses=[])
