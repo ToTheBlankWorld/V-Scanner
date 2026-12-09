@@ -15,6 +15,7 @@ android/*.aab
 android/*.so
 android/*.jks
 android/*.keystore
+android/release/
 android/local.properties
 android/captures/
 android/lint-baseline.xml
