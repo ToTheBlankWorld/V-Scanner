@@ -2,6 +2,7 @@ package com.vsecurity.scanner.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.NavController
+import com.vsecurity.scanner.ui.components.BrandHeader
+import com.vsecurity.scanner.ui.components.EntranceItem
 import com.vsecurity.scanner.ui.theme.*
 import com.vsecurity.scanner.ui.viewmodel.SettingsViewModel
 
@@ -52,16 +55,17 @@ fun SettingsScreen(
     ) {
         // Header
         item {
-            Text(
-                text = "Settings",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            EntranceItem(0) {
+                BrandHeader(
+                    title = "Settings",
+                    subtitle = "Permissions, guardian and app behaviour"
+                )
+            }
         }
 
         // Permissions Section
         item {
-            SettingsSection(title = "Permissions") {
+            SettingsSection(title = "Permissions", index = 1) {
                 PermissionItem(
                     title = "Usage Access",
                     description = "Required for sensor monitoring",
@@ -86,7 +90,7 @@ fun SettingsScreen(
 
         // Scanner Settings
         item {
-            SettingsSection(title = "Scanner") {
+            SettingsSection(title = "Scanner", index = 2) {
                 SettingsToggleItem(
                     icon = Icons.Default.Android,
                     title = "Include System Apps",
@@ -99,7 +103,7 @@ fun SettingsScreen(
 
         // Guardian Settings
         item {
-            SettingsSection(title = "Privacy Guardian") {
+            SettingsSection(title = "Privacy Guardian", index = 3) {
                 SettingsToggleItem(
                     icon = Icons.Default.Shield,
                     title = "Enable Guardian",
@@ -120,7 +124,7 @@ fun SettingsScreen(
 
         // Alert Threshold
         item {
-            SettingsSection(title = "Alert Threshold") {
+            SettingsSection(title = "Alert Threshold", index = 4) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -147,7 +151,7 @@ fun SettingsScreen(
 
         // Data Management
         item {
-            SettingsSection(title = "Data Management") {
+            SettingsSection(title = "Data Management", index = 5) {
                 SettingsActionItem(
                     icon = Icons.Default.Delete,
                     title = "Clear Scan History",
@@ -173,7 +177,7 @@ fun SettingsScreen(
 
         // Appearance
         item {
-            SettingsSection(title = "Appearance") {
+            SettingsSection(title = "Appearance", index = 6) {
                 SettingsToggleItem(
                     icon = Icons.Default.DarkMode,
                     title = "Dark Theme",
@@ -186,7 +190,7 @@ fun SettingsScreen(
 
         // About
         item {
-            SettingsSection(title = "About") {
+            SettingsSection(title = "About", index = 7) {
                 SettingsInfoItem(
                     icon = Icons.Default.Info,
                     title = "Version",
@@ -209,8 +213,10 @@ fun SettingsScreen(
 @Composable
 fun SettingsSection(
     title: String,
+    index: Int = 0,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    EntranceItem(index) {
     Column {
         Text(
             text = title,
@@ -221,13 +227,15 @@ fun SettingsSection(
         Spacer(modifier = Modifier.height(8.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(content = content)
         }
+    }
     }
 }
 

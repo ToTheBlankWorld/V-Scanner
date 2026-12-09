@@ -1,10 +1,15 @@
 package com.vsecurity.scanner.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,6 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +32,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.vsecurity.scanner.data.model.RiskLevel
 import com.vsecurity.scanner.ui.theme.*
+import com.vsecurity.scanner.ui.components.AnimatedCounter
+import com.vsecurity.scanner.ui.components.AnimatedScoreRing
+import com.vsecurity.scanner.ui.components.BrandHeader
+import com.vsecurity.scanner.ui.components.EntranceItem
 import com.vsecurity.scanner.ui.viewmodel.DashboardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,6 +46,20 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    // The ViewModel loads once at creation; without this the dashboard
+    // kept showing pre-scan numbers (0 apps / score 100) after returning
+    // from the Scanner. Refresh honestly on every resume.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -41,37 +68,59 @@ fun DashboardScreen(
     ) {
         // Header
         item {
-            Text(
-                text = "Security Dashboard",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Your device security overview",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            EntranceItem(0) {
+                BrandHeader(
+                    title = "V-Scanner",
+                    subtitle = "Security overview · local only"
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (uiState.guardianActive) {
+                            SecurityGreen.copy(alpha = 0.18f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        onClick = { navController.navigate("guardian") }
+                    ) {
+                        Text(
+                            text = if (uiState.guardianActive) "Guardian on" else "Guardian off",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (uiState.guardianActive) {
+                                SecurityGreen
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
         }
 
         // Overall Security Score
         item {
-            SecurityScoreCard(
-                score = uiState.overallScore,
-                riskLevel = uiState.overallRiskLevel
-            )
+            EntranceItem(1) {
+                SecurityScoreCard(
+                    score = uiState.overallScore,
+                    riskLevel = uiState.overallRiskLevel
+                )
+            }
         }
 
         // Quick Stats
         item {
-            Text(
-                text = "Quick Stats",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            EntranceItem(2) {
+                Text(
+                    text = "Quick Stats",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         item {
+            EntranceItem(3) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -79,14 +128,16 @@ fun DashboardScreen(
                     StatCard(
                         title = "Apps Scanned",
                         value = uiState.totalAppsScanned.toString(),
+                        animatedValue = uiState.totalAppsScanned,
                         icon = Icons.Default.Apps,
-                        color = SecurityBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 item {
                     StatCard(
                         title = "High Risk",
                         value = uiState.highRiskApps.toString(),
+                        animatedValue = uiState.highRiskApps,
                         icon = Icons.Default.Warning,
                         color = DangerRed
                     )
@@ -95,6 +146,7 @@ fun DashboardScreen(
                     StatCard(
                         title = "Alerts Today",
                         value = uiState.alertsToday.toString(),
+                        animatedValue = uiState.alertsToday,
                         icon = Icons.Default.Notifications,
                         color = WarningOrange
                     )
@@ -107,6 +159,7 @@ fun DashboardScreen(
                         color = if (uiState.guardianActive) SecurityGreen else Color.Gray
                     )
                 }
+            }
             }
         }
 
@@ -129,12 +182,14 @@ fun DashboardScreen(
                 }
             }
 
-            items(uiState.recentAlerts.take(3)) { alert ->
-                AlertListItem(
-                    appName = alert.appName,
-                    message = alert.message,
-                    time = formatTime(alert.timestamp)
-                )
+            itemsIndexed(uiState.recentAlerts.take(3)) { index, alert ->
+                EntranceItem(4 + index) {
+                    AlertListItem(
+                        appName = alert.appName,
+                        message = alert.message,
+                        time = formatTime(alert.timestamp)
+                    )
+                }
             }
         }
 
@@ -157,45 +212,54 @@ fun DashboardScreen(
                 }
             }
 
-            items(uiState.topRiskyApps.take(5)) { app ->
-                RiskyAppCard(
-                    appName = app.appName,
-                    packageName = app.packageName,
-                    riskLevel = app.riskLevel,
-                    riskScore = app.riskScore,
-                    dangerousPermCount = app.dangerousPermissions.size
-                )
+            itemsIndexed(uiState.topRiskyApps.take(5)) { index, app ->
+                EntranceItem(5 + index) {
+                    RiskyAppCard(
+                        appName = app.appName,
+                        packageName = app.packageName,
+                        riskLevel = app.riskLevel,
+                        riskScore = app.riskScore,
+                        dangerousPermCount = app.dangerousPermissions.size
+                    )
+                }
             }
         }
 
         // Sensor Usage Summary
         item {
-            Text(
-                text = "Today's Sensor Usage",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            EntranceItem(8) {
+                Text(
+                    text = "Today's Sensor Usage",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         item {
-            SensorUsageCard(
-                cameraAccesses = uiState.todayCameraAccesses,
-                microphoneAccesses = uiState.todayMicAccesses,
-                locationAccesses = uiState.todayLocationAccesses,
-                backgroundAccesses = uiState.todayBackgroundAccesses
-            )
+            EntranceItem(9) {
+                SensorUsageCard(
+                    cameraAccesses = uiState.todayCameraAccesses,
+                    microphoneAccesses = uiState.todayMicAccesses,
+                    locationAccesses = uiState.todayLocationAccesses,
+                    backgroundAccesses = uiState.todayBackgroundAccesses
+                )
+            }
         }
 
         // Quick Actions
         item {
-            Text(
-                text = "Quick Actions",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            EntranceItem(10) {
+                Text(
+                    text = "Quick Actions",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         item {
+            EntranceItem(11) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -213,6 +277,7 @@ fun DashboardScreen(
                     onClick = { navController.navigate("guardian") }
                 )
             }
+            }
         }
 
         // Bottom spacing
@@ -228,15 +293,16 @@ fun SecurityScoreCard(
     val (backgroundColor, textColor, statusText) = when (riskLevel) {
         RiskLevel.CRITICAL -> Triple(Color(0xFF3D0000), DangerRed, "Critical Risk")
         RiskLevel.HIGH -> Triple(Color(0xFF3D2200), WarningOrange, "High Risk")
-        RiskLevel.MEDIUM -> Triple(Color(0xFF3D3D00), Color(0xFFFFEB3B), "Moderate Risk")
-        RiskLevel.LOW -> Triple(Color(0xFF003D00), SecurityGreen, "Low Risk")
-        RiskLevel.INFO -> Triple(Color(0xFF003D00), SecurityGreen, "Secure")
+        RiskLevel.MEDIUM -> Triple(Color(0xFF3A2A12), WarningOrange, "Moderate Risk")
+        RiskLevel.LOW -> Triple(Color(0xFF1E3324), SecurityGreen, "Low Risk")
+        RiskLevel.INFO -> Triple(Color(0xFF1E3324), SecurityGreen, "Secure")
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, textColor.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
@@ -245,7 +311,7 @@ fun SecurityScoreCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Security Score",
                     style = MaterialTheme.typography.titleMedium,
@@ -258,21 +324,27 @@ fun SecurityScoreCard(
                     fontWeight = FontWeight.Bold,
                     color = textColor
                 )
-            }
-            
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(textColor.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center
-            ) {
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "$score",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
+                    text = "Based on your last scan · 100 is the ceiling",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.55f)
                 )
+            }
+
+            AnimatedScoreRing(score = score, color = textColor, size = 104.dp) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    AnimatedCounter(
+                        value = score,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = textColor
+                    )
+                    Text(
+                        text = "/ 100",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.6f)
+                    )
+                }
             }
         }
     }
@@ -283,11 +355,12 @@ fun StatCard(
     title: String,
     value: String,
     icon: ImageVector,
-    color: Color
+    color: Color,
+    animatedValue: Int? = null
 ) {
     Card(
         modifier = Modifier.width(140.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -302,11 +375,18 @@ fun StatCard(
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            if (animatedValue != null) {
+                AnimatedCounter(
+                    value = animatedValue,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            } else {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodySmall,
@@ -324,7 +404,7 @@ fun AlertListItem(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -380,7 +460,7 @@ fun RiskyAppCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -444,45 +524,69 @@ fun SensorUsageCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            val maxCount = maxOf(
+                cameraAccesses, microphoneAccesses, locationAccesses,
+                backgroundAccesses, 1
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                SensorStat(Icons.Default.CameraAlt, "Camera", cameraAccesses)
-                SensorStat(Icons.Default.Mic, "Mic", microphoneAccesses)
-                SensorStat(Icons.Default.LocationOn, "Location", locationAccesses)
-                SensorStat(Icons.Default.VisibilityOff, "Background", backgroundAccesses)
+                SensorStat(Icons.Default.CameraAlt, "Camera", cameraAccesses, maxCount)
+                SensorStat(Icons.Default.Mic, "Mic", microphoneAccesses, maxCount)
+                SensorStat(Icons.Default.LocationOn, "Location", locationAccesses, maxCount)
+                SensorStat(Icons.Default.VisibilityOff, "Background", backgroundAccesses, maxCount)
             }
         }
     }
 }
 
 @Composable
-fun SensorStat(icon: ImageVector, label: String, count: Int) {
+fun SensorStat(icon: ImageVector, label: String, count: Int, maxCount: Int = 1) {
+    val barFraction by animateFloatAsState(
+        targetValue = if (maxCount > 0) count.toFloat() / maxCount else 0f,
+        animationSpec = tween(800),
+        label = "sensorBar"
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (count > 0) SecurityBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (count > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+        AnimatedCounter(value = count, style = MaterialTheme.typography.titleMedium)
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .width(56.dp)
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(barFraction)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(
+                        if (count > 0) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+            )
+        }
     }
 }
 
@@ -493,10 +597,20 @@ fun QuickActionButton(
     label: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = tween(160),
+        label = "quickActionScale"
+    )
     Button(
         onClick = onClick,
-        modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(12.dp)
+        interactionSource = interactionSource,
+        modifier = modifier
+            .height(60.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
+        shape = RoundedCornerShape(20.dp)
     ) {
         Icon(icon, contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))

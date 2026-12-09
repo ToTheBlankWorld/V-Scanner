@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -21,6 +22,10 @@ import androidx.navigation.NavController
 import com.vsecurity.scanner.data.model.DangerousPermission
 import com.vsecurity.scanner.data.model.RiskLevel
 import com.vsecurity.scanner.data.model.ScannedApp
+import com.vsecurity.scanner.ui.components.BrandHeader
+import com.vsecurity.scanner.ui.components.EntranceItem
+import com.vsecurity.scanner.ui.components.PulsingOrb
+import com.vsecurity.scanner.ui.components.ScanBeam
 import com.vsecurity.scanner.ui.theme.*
 import com.vsecurity.scanner.ui.viewmodel.ScannerViewModel
 import com.vsecurity.scanner.ui.viewmodel.ScanState
@@ -41,15 +46,9 @@ fun ScannerScreen(
             .padding(16.dp)
     ) {
         // Header
-        Text(
-            text = "App Scanner",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Scan installed apps for security vulnerabilities",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        BrandHeader(
+            title = "App Scanner",
+            subtitle = "Scan installed apps for security vulnerabilities"
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -135,11 +134,13 @@ fun ScannerScreen(
                 uiState.scannedApps
             }
 
-            items(filteredApps) { app ->
-                ScannedAppCard(
-                    app = app,
-                    onClick = { selectedApp = app }
-                )
+            itemsIndexed(filteredApps) { index, app ->
+                EntranceItem(index) {
+                    ScannedAppCard(
+                        app = app,
+                        onClick = { selectedApp = app }
+                    )
+                }
             }
 
             if (filteredApps.isEmpty() && scanState !is ScanState.Scanning) {
@@ -172,27 +173,36 @@ fun ScanButton(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
+        Box {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Security,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            PulsingOrb(
+                color = MaterialTheme.colorScheme.primary,
+                size = 88.dp
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Security,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = onScan,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -206,6 +216,8 @@ fun ScanButton(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        ScanBeam(modifier = Modifier.matchParentSize())
         }
     }
 }
@@ -223,7 +235,7 @@ fun ScanProgressCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -243,7 +255,7 @@ fun ScanProgressCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "$current / $total",
+                    text = "$current / $total · ${(progress * 100).toInt()}%",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -252,8 +264,14 @@ fun ScanProgressCard(
                 progress = progress,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(5.dp))
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            ScanBeam(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -317,14 +335,14 @@ fun ScannedAppCard(
     val riskColor = when (app.riskLevel) {
         RiskLevel.CRITICAL -> DangerRed
         RiskLevel.HIGH -> WarningOrange
-        RiskLevel.MEDIUM -> Color(0xFFFFEB3B)
+        RiskLevel.MEDIUM -> WarningOrange
         RiskLevel.LOW -> SecurityGreen
         RiskLevel.INFO -> SecurityBlue
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -613,7 +631,7 @@ fun RiskScoreSection(score: Int, level: RiskLevel) {
     val color = when (level) {
         RiskLevel.CRITICAL -> DangerRed
         RiskLevel.HIGH -> WarningOrange
-        RiskLevel.MEDIUM -> Color(0xFFFFEB3B)
+        RiskLevel.MEDIUM -> WarningOrange
         RiskLevel.LOW -> SecurityGreen
         RiskLevel.INFO -> SecurityBlue
     }
@@ -685,7 +703,7 @@ fun PermissionCard(
     val color = when (riskLevel) {
         RiskLevel.CRITICAL -> DangerRed
         RiskLevel.HIGH -> WarningOrange
-        RiskLevel.MEDIUM -> Color(0xFFFFEB3B)
+        RiskLevel.MEDIUM -> WarningOrange
         else -> MaterialTheme.colorScheme.primary
     }
 

@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -16,9 +17,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
 import com.vsecurity.scanner.ui.navigation.VScannerNavigation
 import com.vsecurity.scanner.ui.theme.VScannerTheme
+import com.vsecurity.scanner.ui.viewmodel.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -35,8 +38,17 @@ class MainActivity : ComponentActivity() {
         
         checkAndRequestPermissions()
 
+        // Edge-to-edge: content draws behind the system bars; the theme
+        // tints the status bar to the app background and Scaffold insets
+        // keep the bottom navigation above the gesture bar.
+        enableEdgeToEdge()
+
         setContent {
-            VScannerTheme {
+            // Honour the persisted Dark Theme preference (Settings) —
+            // it was previously ignored in favour of the system setting.
+            val settingsViewModel: SettingsViewModel = hiltViewModel()
+            val settingsState by settingsViewModel.uiState.collectAsState()
+            VScannerTheme(darkTheme = settingsState.darkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

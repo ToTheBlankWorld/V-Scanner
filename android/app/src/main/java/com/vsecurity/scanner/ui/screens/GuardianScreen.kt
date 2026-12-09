@@ -1,9 +1,13 @@
 package com.vsecurity.scanner.ui.screens
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,6 +25,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.vsecurity.scanner.data.model.SensorType
 import com.vsecurity.scanner.ui.theme.*
+import com.vsecurity.scanner.ui.components.BrandHeader
+import com.vsecurity.scanner.ui.components.EntranceItem
+import com.vsecurity.scanner.ui.components.PulsingOrb
 import com.vsecurity.scanner.ui.viewmodel.GuardianViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,24 +46,22 @@ fun GuardianScreen(
     ) {
         // Header
         item {
-            Text(
-                text = "Privacy Guardian",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Monitor and protect your sensor access",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            EntranceItem(0) {
+                BrandHeader(
+                    title = "Privacy Guardian",
+                    subtitle = "Monitor and protect your sensor access"
+                )
+            }
         }
 
         // Guardian Status Card
         item {
-            GuardianStatusCard(
-                isActive = uiState.isGuardianActive,
-                onToggle = { viewModel.toggleGuardian() }
-            )
+            EntranceItem(1) {
+                GuardianStatusCard(
+                    isActive = uiState.isGuardianActive,
+                    onToggle = { viewModel.toggleGuardian() }
+                )
+            }
         }
 
         // Sensor Monitoring Toggles
@@ -71,7 +76,7 @@ fun GuardianScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -116,7 +121,7 @@ fun GuardianScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -167,28 +172,34 @@ fun GuardianScreen(
             }
         }
 
-        items(uiState.recentlyActiveApps.take(5)) { appStats ->
-            RecentActivityCard(
-                appName = appStats.appName,
-                packageName = appStats.packageName,
-                cameraCount = appStats.cameraAccessCount,
-                micCount = appStats.microphoneAccessCount,
-                locationCount = appStats.locationAccessCount,
-                backgroundCount = appStats.totalBackgroundAccesses
-            )
+        itemsIndexed(uiState.recentlyActiveApps.take(5)) { index, appStats ->
+            EntranceItem(7 + index) {
+                RecentActivityCard(
+                    appName = appStats.appName,
+                    packageName = appStats.packageName,
+                    cameraCount = appStats.cameraAccessCount,
+                    micCount = appStats.microphoneAccessCount,
+                    locationCount = appStats.locationAccessCount,
+                    backgroundCount = appStats.totalBackgroundAccesses
+                )
+            }
         }
 
         // Usage Trends (Chart Placeholder)
         item {
-            Text(
-                text = "7-Day Usage Trends",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            EntranceItem(12) {
+                Text(
+                    text = "7-Day Usage Trends",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         item {
-            UsageTrendsCard(dailySummaries = uiState.dailySummaries)
+            EntranceItem(13) {
+                UsageTrendsCard(dailySummaries = uiState.dailySummaries)
+            }
         }
 
         // Bottom spacing
@@ -206,7 +217,8 @@ fun GuardianStatusCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.35f)),
         colors = CardDefaults.cardColors(containerColor = backgroundColor)
     ) {
         Row(
@@ -217,19 +229,30 @@ fun GuardianStatusCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(28.dp)
-                    )
+                if (isActive) {
+                    PulsingOrb(color = statusColor, size = 56.dp) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = statusColor,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(statusColor.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = statusColor,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
@@ -250,8 +273,10 @@ fun GuardianStatusCard(
                 checked = isActive,
                 onCheckedChange = { onToggle() },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = SecurityGreen,
-                    checkedTrackColor = SecurityGreen.copy(alpha = 0.5f)
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
         }
@@ -280,7 +305,7 @@ fun SensorToggleItem(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (checked) SecurityBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(16.dp))
@@ -315,7 +340,7 @@ fun RecentActivityCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -373,7 +398,7 @@ fun SensorAccessBadge(icon: ImageVector, label: String, count: Int) {
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = if (count > 0) SecurityBlue else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (count > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
@@ -397,7 +422,7 @@ fun UsageTrendsCard(dailySummaries: List<com.vsecurity.scanner.data.model.DailyS
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
@@ -434,17 +459,23 @@ fun UsageTrendsCard(dailySummaries: List<com.vsecurity.scanner.data.model.DailyS
                             summary.totalLocationAccesses,
                             1
                         )
-                        val height = (maxValue.coerceAtMost(50) / 50f * 100).dp
-                        
+                        val targetHeight = (maxValue.coerceAtMost(50) / 50f * 100).dp
+                            .coerceAtLeast(4.dp)
+                        val animatedHeight by animateDpAsState(
+                            targetValue = targetHeight,
+                            animationSpec = tween(700),
+                            label = "trendBar"
+                        )
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
                                 modifier = Modifier
                                     .width(24.dp)
-                                    .height(height.coerceAtLeast(4.dp))
-                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(SecurityBlue)
+                                    .height(animatedHeight)
+                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
@@ -461,7 +492,7 @@ fun UsageTrendsCard(dailySummaries: List<com.vsecurity.scanner.data.model.DailyS
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    LegendItem(SecurityBlue, "Camera")
+                    LegendItem(MaterialTheme.colorScheme.primary, "Camera")
                     LegendItem(SecurityGreen, "Mic")
                     LegendItem(WarningOrange, "Location")
                 }
