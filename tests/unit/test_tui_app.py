@@ -45,6 +45,17 @@ class TestStartup:
             assert app.NAME == "V-Scanner"
             assert app.title == "V-Scanner 3.0"
 
+    async def test_ctrl_t_toggles_light_then_dark_theme(self, make_app) -> None:
+        app = make_app()
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+t")
+            await pilot.pause()
+            assert app.current_theme.name == "vscanner-light"
+            await pilot.press("ctrl+t")
+            await pilot.pause()
+            assert app.current_theme.name == "vscanner-dark"
+
     async def test_initial_screen_is_dashboard(self, make_app) -> None:
         app = make_app()
         async with app.run_test() as pilot:

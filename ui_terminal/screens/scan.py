@@ -25,6 +25,7 @@ Everything device- or scan-related goes through the shared engine:
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Optional, cast
 
@@ -89,6 +90,18 @@ _SEVERITY_LABEL = {
     FindingSeverity.LOW: "low",
     FindingSeverity.INFO: "info",
 }
+
+_SEVERITY_BUTTONS: tuple = (
+    (None, "sev-all", "All"),
+    (FindingSeverity.CRITICAL, "sev-critical", "Crit+"),
+    (FindingSeverity.HIGH, "sev-high", "High+"),
+    (FindingSeverity.MEDIUM, "sev-medium", "Med+"),
+    (FindingSeverity.LOW, "sev-low", "Low+"),
+    (FindingSeverity.INFO, "sev-info", "Info+"),
+)
+"""Visible severity-threshold toggle row (same state as the `v` cycle)."""
+
+_PACKAGE_HINT_RE = re.compile(r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_+]+)+$")
 
 _CATEGORY_LABEL = {
     FindingCategory.PERMISSION_EXCESS: "permission excess",
@@ -196,6 +209,10 @@ class ScanScreen(ShellScreen):
                 )
                 yield Button("Scan one app · n", id="scan-single-btn",
                              flat=True, compact=True)
+            yield Label(
+                "blank = full-device scan",
+                id="scan-package-hint", classes="status-muted",
+            )
             yield Label("", id="scan-scope-state", classes="status-muted")
             yield Label("", id="scan-progress", classes="status-muted")
             with VerticalGroup(id="scan-results"):
@@ -205,6 +222,10 @@ class ScanScreen(ShellScreen):
                         id="scan-filter",
                     )
                     yield Label("", id="scan-findings-count")
+                with Horizontal(id="scan-severity-row"):
+                    yield Label("Severity ≥")
+                    for _sev, _btn_id, _btn_label in _SEVERITY_BUTTONS:
+                        yield Button(_btn_label, id=_btn_id, compact=True)
                 yield Label(
                     "severity ≥ any · category filter: any · sort: severity "
                     "(v/g/o cycle the filters; the bracket keys page)",
@@ -416,6 +437,11 @@ class ScanScreen(ShellScreen):
             f"sort: {self._sort_key} (v/g/o cycle the filters; the bracket "
             "keys page)"
         )
+        for severity_value, btn_id, _label in _SEVERITY_BUTTONS:
+            button = self.query_one(f"#{btn_id}", Button)
+            button.variant = (
+                "primary" if self._severity_min is severity_value else "default"
+            )
 
     # -- filtering / sorting -------------------------------------------------- #
 
@@ -719,6 +745,45 @@ class ScanScreen(ShellScreen):
             self._text_filter = event.value
             self._page = 0
             self._render_findings()
+        elif event.input.id == "scan-package":
+            hint = self.query_one("#scan-package-hint", Label)
+            value = event.value.strip()
+            if not value:
+                hint.update("blank = full-device scan")
+                hint.set_classes("status-muted")
+            elif _PACKAGE_HINT_RE.match(value):
+                hint.update(
+                    f"single-app target: {value} — engine validates on scan"
+                )
+                hint.set_classes("status-ok")
+            else:
+                hint.update(
+                    "doesn't look like a dotted package name yet — "
+                    "the engine refuses invalid names before scanning"
+                )
+                hint.set_classes("status-warn")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Mouse/touch activation for every button on this screen.
+
+        (Keyboard bindings remain the primary path; these buttons were
+        previously focus-only hints with no press handling.)"""
+        button_id = event.button.id
+        if button_id == "scan-refresh-btn":
+            self.action_refresh()
+        elif button_id == "scan-start-btn":
+            self.action_start_scan()
+        elif button_id == "scan-cancel-btn":
+            self.action_cancel_scan()
+        elif button_id == "scan-single-btn":
+            self.action_start_single()
+        else:
+            for severity_value, btn_id, _label in _SEVERITY_BUTTONS:
+                if button_id == btn_id:
+                    self._severity_min = severity_value
+                    self._page = 0
+                    self._render_findings()
+                    return
 
     def action_cycle_severity(self) -> None:
         index = SEVERITY_CYCLE.index(self._severity_min)

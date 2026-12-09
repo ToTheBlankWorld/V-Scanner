@@ -307,6 +307,24 @@ class TestMonitoringScreen:
             poll_label = _label_text(screen, "#mon-poll")
             assert "stopped by request" in poll_label
 
+    async def test_interval_button_changes_start_interval(
+        self, make_app,
+    ) -> None:
+        backend = Stage08Backend()
+        app = make_app(backend)
+        async with app.run_test() as pilot:
+            await pilot.press("m")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, LiveMonitoringScreen)
+            await _until(lambda: screen._selected_serial == "S1")
+            await pilot.click("#mon-int-5")
+            await pilot.pause()
+            assert screen._interval_s == 5.0
+            await pilot.press("m")
+            await _until(lambda: screen._poll_state == "running")
+            assert backend.monitor_starts == [("S1", 5.0)]
+
     async def test_failed_start_and_stop_requested_semantics(
         self, make_app,
     ) -> None:

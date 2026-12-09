@@ -20,6 +20,7 @@ __all__ = ["HelpScreen", "GLOBAL_KEYS"]
 GLOBAL_KEYS: tuple = (
     ("ctrl+p", "Command palette — filter and run available actions"),
     ("ctrl+q", "Quit the application"),
+    ("ctrl+t", "Toggle between graphite (dark) and paper (light) themes"),
     ("escape", "Return to the dashboard from any screen"),
     ("tab / shift+tab", "Move focus between controls (visible focus frame)"),
     ("enter / space", "Activate the focused control"),

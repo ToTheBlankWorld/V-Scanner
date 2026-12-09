@@ -1407,7 +1407,7 @@ class VulnerabilityScanner:
         """Scan all installed apps."""
         packages = self.adb.list_packages(self.include_system)
         
-        console.print(f"\n[bold cyan]Found {len(packages)} apps to scan[/bold cyan]\n")
+        console.print(f"\n[bold #C9962E]Found {len(packages)} apps to scan[/bold #C9962E]\n")
         
         with Progress(
             SpinnerColumn(),
@@ -1495,13 +1495,13 @@ def list_apps(ctx, system):
         console.print("[red]Error: No Android device connected. Please connect via USB and enable debugging.[/red]")
         sys.exit(1)
     
-    console.print("\n[bold cyan]📱 Fetching installed apps...[/bold cyan]\n")
+    console.print("\n[bold #C9962E]📱 Fetching installed apps...[/bold #C9962E]\n")
     
     packages = adb.list_packages(system)
     
     table = Table(title="Installed Applications", box=box.ROUNDED)
     table.add_column("#", style="dim", width=4)
-    table.add_column("Package Name", style="cyan")
+    table.add_column("Package Name", style="#C9962E")
     table.add_column("App Name", style="green")
     
     for i, pkg in enumerate(packages, 1):
@@ -1524,7 +1524,7 @@ def analyze_app(ctx, package, deep):
         console.print("[red]Error: No Android device connected.[/red]")
         sys.exit(1)
     
-    console.print(f"\n[bold cyan]🔍 Analyzing {package}...[/bold cyan]\n")
+    console.print(f"\n[bold #C9962E]🔍 Analyzing {package}...[/bold #C9962E]\n")
     
     scanner = VulnerabilityScanner(adb)
     report = scanner.scan_app(package, deep)
@@ -1548,7 +1548,7 @@ def uninstall_app_cmd(ctx, package):
         console.print("[red]Error: No Android device connected.[/red]")
         sys.exit(1)
     
-    console.print(f"\n[bold cyan]🗑️  Uninstalling {package}...[/bold cyan]")
+    console.print(f"\n[bold #C9962E]🗑️  Uninstalling {package}...[/bold #C9962E]")
     
     if adb.uninstall_app(package):
         console.print(f"[bold green]✓ Successfully uninstalled {package}[/bold green]")
@@ -1568,7 +1568,7 @@ def open_app_cmd(ctx, package):
         console.print("[red]Error: No Android device connected.[/red]")
         sys.exit(1)
     
-    console.print(f"\n[bold cyan]▶️  Opening {package}...[/bold cyan]")
+    console.print(f"\n[bold #C9962E]▶️  Opening {package}...[/bold #C9962E]")
     
     if adb.open_app(package):
         console.print(f"[bold green]✓ Successfully opened {package}[/bold green]")
@@ -1588,7 +1588,7 @@ def force_stop_cmd(ctx, package):
         console.print("[red]Error: No Android device connected.[/red]")
         sys.exit(1)
     
-    console.print(f"\n[bold cyan]⏹️  Force stopping {package}...[/bold cyan]")
+    console.print(f"\n[bold #C9962E]⏹️  Force stopping {package}...[/bold #C9962E]")
     
     if adb.force_stop_app(package):
         console.print(f"[bold green]✓ Successfully force stopped {package}[/bold green]")
@@ -1629,12 +1629,12 @@ def scan(ctx, system, deep, output_format, output):
         f"[bold]Android:[/bold] {device_info.get('android_version', 'Unknown')} (SDK {device_info.get('sdk_version', 'Unknown')})\n"
         f"[bold]Security Patch:[/bold] {device_info.get('security_patch', 'Unknown')}",
         title="📱 Connected Device",
-        border_style="cyan"
+        border_style="#C9962E"
     ))
     
     scanner = VulnerabilityScanner(adb, system)
     
-    console.print("\n[bold cyan]🔒 Starting Security Scan...[/bold cyan]")
+    console.print("\n[bold #C9962E]🔒 Starting Security Scan...[/bold #C9962E]")
     if deep:
         console.print("[yellow]Deep scan enabled - this may take longer[/yellow]")
     
@@ -1649,7 +1649,7 @@ def scan(ctx, system, deep, output_format, output):
         output_dir = output or "reports"
         generator = ReportGenerator(output_dir)
         
-        console.print(f"\n[bold cyan]📄 Generating reports...[/bold cyan]")
+        console.print(f"\n[bold #C9962E]📄 Generating reports...[/bold #C9962E]")
         
         if output_format == 'all':
             files = generator.generate_all(full_report)
@@ -1670,11 +1670,98 @@ def scan(ctx, system, deep, output_format, output):
         _display_high_risk_apps(full_report)
 
 
+@cli.command('doctor')
+def doctor_cmd():
+    """Report-only environment & dependency check (installs nothing)."""
+    try:
+        from vscanner.core.models import model_to_dict
+        from vscanner.services.doctor import collect_dependency_report
+
+        report = model_to_dict(collect_dependency_report())
+    except Exception as exc:
+        console.print(f"[red]Doctor failed: {exc}[/red]")
+        sys.exit(1)
+
+    console.print(Panel(
+        f"[bold]Python:[/bold] {report.get('python_version', 'unknown')}\n"
+        "[dim]Report-only — nothing was installed or downloaded.[/dim]",
+        title="[bold #C9962E]Doctor[/bold #C9962E]",
+        border_style="#C9962E", box=box.ROUNDED,
+    ))
+    pkg_table = Table(title="Python packages", box=box.ROUNDED)
+    pkg_table.add_column("Package", style="#E8E2D5")
+    pkg_table.add_column("Status")
+    for pkg in report.get("packages", []) or []:
+        if isinstance(pkg, dict):
+            installed = bool(pkg.get("installed"))
+            name = pkg.get("name", "unknown")
+        else:
+            installed, name = False, str(pkg)
+        pkg_table.add_row(
+            name,
+            "[#6FA876]✓ installed[/#6FA876]" if installed else "[#E06C5B]✗ missing[/#E06C5B]",
+        )
+    console.print(pkg_table)
+
+    tool_table = Table(title="External tools", box=box.ROUNDED)
+    tool_table.add_column("Tool", style="#E8E2D5")
+    tool_table.add_column("State")
+    tool_table.add_column("Version")
+    tool_table.add_column("Path")
+    for tool in report.get("tools", []) or []:
+        if isinstance(tool, dict):
+            state = str(tool.get("state", "unknown"))
+            version = str(tool.get("version") or "unknown")
+            name = str(tool.get("tool", "unknown"))
+            path = str(tool.get("path") or "—")
+        else:
+            state, version, name, path = "unknown", "unknown", str(tool), "—"
+        tool_table.add_row(name, state, version, path)
+    console.print(tool_table)
+    for note in report.get("notes", []) or []:
+        console.print(f"[dim]· {note}[/dim]")
+
+
+@cli.command('tools')
+def tools_cmd():
+    """Show ADB/scrcpy provisioning status (app tools directory)."""
+    try:
+        from vscanner.core.models import ToolId
+        from vscanner.core.paths import tools_dir
+        from vscanner.services.tools.manifest import DEFAULT_MANIFEST
+        from vscanner.services.tools.provisioning import ToolProvisioningService
+
+        service = ToolProvisioningService(tools_dir(), manifest=DEFAULT_MANIFEST)
+        rows = [(tool, service.tool_status(tool)) for tool in (ToolId.ADB, ToolId.SCRCPY)]
+    except Exception as exc:
+        console.print(f"[red]Tool status failed: {exc}[/red]")
+        sys.exit(1)
+
+    table = Table(title="Provisioned tools", box=box.ROUNDED)
+    table.add_column("Tool", style="#E8E2D5")
+    table.add_column("State")
+    table.add_column("Version")
+    table.add_column("Path")
+    for tool_id, status in rows:
+        state_word = status.state.value if hasattr(status.state, "value") else str(status.state)
+        table.add_row(
+            tool_id.value,
+            state_word,
+            str(status.version or "unknown"),
+            str(status.path) if status.path else "—",
+        )
+    console.print(table)
+    console.print(
+        "[dim]Device work uses the ADB path from Settings when configured; "
+        "provisioning manages the downloads under the app tools directory.[/dim]"
+    )
+
+
 @cli.command('demo')
 def demo():
     """Run a demo scan with sample data (no device needed)."""
     console.print(Panel(
-        "[bold cyan]Demo Mode[/bold cyan]\n\n"
+        "[bold #C9962E]Demo Mode[/bold #C9962E]\n\n"
         "This demonstrates the scanner output using sample data.\n"
         "Connect an Android device for real scanning.",
         title="📱 V Scanner Demo"
@@ -1771,7 +1858,7 @@ def demo():
     generator = ReportGenerator("reports")
     files = generator.generate_all(full_report, "demo_report")
     
-    console.print("\n[bold cyan]📄 Demo reports generated:[/bold cyan]")
+    console.print("\n[bold #C9962E]📄 Demo reports generated:[/bold #C9962E]")
     for fmt, path in files.items():
         console.print(f"  ✓ {fmt.upper()}: {path}")
 
@@ -1805,7 +1892,7 @@ def _display_app_report(report: AppSecurityReport):
         console.print(f"\n[bold red]⚠️ Dangerous Permissions ({len(report.dangerous_permissions)}):[/bold red]")
         
         table = Table(box=box.SIMPLE)
-        table.add_column("Permission", style="cyan")
+        table.add_column("Permission", style="#C9962E")
         table.add_column("Risk", width=10)
         table.add_column("Description")
         
@@ -1833,7 +1920,7 @@ def _display_app_report(report: AppSecurityReport):
     
     # Recommendations
     if report.recommendations:
-        console.print("\n[bold cyan]💡 Recommendations:[/bold cyan]")
+        console.print("\n[bold #C9962E]💡 Recommendations:[/bold #C9962E]")
         for rec in report.recommendations[:10]:
             console.print(f"  → {rec}")
 
@@ -1849,7 +1936,7 @@ def _display_scan_summary(report: FullScanReport):
         f"[bold]Dangerous Permissions Found:[/bold] {report.summary.get('total_dangerous_permissions', 0)}\n"
         f"[bold]Apps with Insecure URLs:[/bold] {report.summary.get('apps_with_insecure_urls', 0)}",
         title="📊 Scan Summary",
-        border_style="cyan"
+        border_style="#C9962E"
     ))
 
 
@@ -1898,7 +1985,7 @@ def _display_high_risk_apps(report: FullScanReport):
 
 if __name__ == "__main__":
     console.print(Panel(
-        "[bold cyan]V Scanner[/bold cyan] - Mobile App Vulnerability Scanner\n"
+        "[bold #C9962E]V Scanner[/bold #C9962E] - Mobile App Vulnerability Scanner\n"
         "[dim]Scan Android apps for security vulnerabilities[/dim]",
         box=box.DOUBLE
     ))
