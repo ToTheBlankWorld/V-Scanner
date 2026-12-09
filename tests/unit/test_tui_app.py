@@ -56,6 +56,19 @@ class TestStartup:
             await pilot.pause()
             assert app.current_theme.name == "vscanner-dark"
 
+    async def test_dashboard_pixel_banner_animates(self, make_app) -> None:
+        app = make_app()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            label = app.screen.query_one("#v-scanner-banner")
+            first = str(label.render().plain)
+            assert "█" in first
+            assert "Android security auditing" in first
+            await pilot.pause(0.6)
+            await pilot.pause(0.6)
+            second = str(label.render().plain)
+            assert second != first
+
     async def test_initial_screen_is_dashboard(self, make_app) -> None:
         app = make_app()
         async with app.run_test() as pilot:

@@ -248,6 +248,15 @@ Input:focus {
     color: $vs-muted;
 }
 
+#v-scanner-banner {
+    height: auto;
+    padding: 0 1;
+    margin-bottom: 1;
+    background: $surface;
+    border: round $panel;
+    color: $accent;
+}
+
 .vs-placeholder-banner {
     background: $warning;
     color: $background;
