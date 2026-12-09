@@ -14,6 +14,11 @@ const CHANNELS = {
   jobEvent: 'vscanner:job-event',
   backendStatus: 'vscanner:backend-status',
   appInfo: 'vscanner:app-info',
+  windowMinimize: 'vscanner:window-minimize',
+  windowToggleMaximize: 'vscanner:window-toggle-maximize',
+  windowClose: 'vscanner:window-close',
+  windowIsMaximized: 'vscanner:window-is-maximized',
+  windowState: 'vscanner:window-state',
 } as const
 
 const api = {
@@ -35,6 +40,19 @@ const api = {
   backendStatus: (): Promise<BackendStatus> => ipcRenderer.invoke(CHANNELS.backendStatus),
 
   appInfo: (): Promise<Record<string, string>> => ipcRenderer.invoke(CHANNELS.appInfo),
+
+  windowControls: {
+    minimize: (): Promise<void> => ipcRenderer.invoke(CHANNELS.windowMinimize),
+    toggleMaximize: (): Promise<boolean> =>
+      ipcRenderer.invoke(CHANNELS.windowToggleMaximize),
+    close: (): Promise<void> => ipcRenderer.invoke(CHANNELS.windowClose),
+    isMaximized: (): Promise<boolean> => ipcRenderer.invoke(CHANNELS.windowIsMaximized),
+    onMaximizedChange: (callback: (maximized: boolean) => void): (() => void) => {
+      const listener = (_event: unknown, maximized: boolean): void => callback(maximized)
+      ipcRenderer.on(CHANNELS.windowState, listener)
+      return () => ipcRenderer.removeListener(CHANNELS.windowState, listener)
+    },
+  },
 }
 
 export type VscannerApi = typeof api

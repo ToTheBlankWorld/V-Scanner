@@ -4,16 +4,31 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Shield shape -->
+    <!-- Scan beam (scaled from assets/vscanner-icon.svg) -->
     <path
-        android:fillColor="#FF00E676"
-        android:pathData="M54,24L28,34v16c0,16.4,11.1,31.7,26,35.4c14.9,-3.7,26,-19,26,-35.4V34L54,24z"/>
-    <!-- Inner shield -->
+        android:fillColor="#8CC9962E"
+        android:pathData="M23.6,52.7H84.3V55.2H23.6Z"/>
+    <!-- Antennae -->
     <path
-        android:fillColor="#FF121212"
-        android:pathData="M54,27.5L31,36.5v13.5c0,14.6,9.8,28.3,23,31.6c13.2,-3.3,23,-17,23,-31.6V36.5L54,27.5z"/>
-    <!-- V letter -->
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC9962E"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:pathData="M41.8,43.4L36.3,34.2M66.2,43.4L71.7,34.2"/>
+    <!-- Android head -->
     <path
-        android:fillColor="#FF00E676"
-        android:pathData="M42,45l12,20l12,-20h-7l-5,10l-5,-10z"/>
+        android:fillColor="#FFC9962E"
+        android:pathData="M34,63.7V53.2A20,20 0 0 1 74,53.2V63.7Z"/>
+    <!-- Eyes -->
+    <path
+        android:fillColor="#FF171512"
+        android:pathData="M42.6,56.1a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M59.5,56.1a3,3 0 1,0 6,0a3,3 0 1,0 -6,0"/>
+    <!-- Viewfinder brackets -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC9962E"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M19.4,34.2V21.1Q19.4,19.4 21.1,19.4H34.2M73.8,19.4H86.5Q88.6,19.4 88.6,21.1V34.2M88.6,73.8V86.5Q88.6,88.6 86.5,88.6H73.8M34.2,88.6H21.1Q19.4,88.6 19.4,86.5V73.8"/>
 </vector>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Launcher Icon -->
-    <color name="ic_launcher_background">#121212</color>
+    <color name="ic_launcher_background">#171512</color>
 
     <!-- Primary Colors -->
     <color name="primary">#1B5E20</color>

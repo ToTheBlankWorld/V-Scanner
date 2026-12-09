@@ -1,6 +1,19 @@
-import { Command as CommandIcon, RefreshCw, ShieldCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import {
+  ChevronRight,
+  Copy,
+  Minus,
+  Moon,
+  RefreshCw,
+  Search,
+  Smartphone,
+  Square,
+  Sun,
+  X,
+} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+
+import brandIconUrl from '../assets/vscanner-icon.png'
 
 import { CommandPalette } from '@renderer/components/command-palette'
 import { Badge } from '@renderer/components/ui/badge'
@@ -26,6 +39,7 @@ import {
 } from '@renderer/lib/sections'
 import { useAppStore } from '@renderer/lib/store'
 import type { ConfigSnapshot, DeviceRow } from '@renderer/lib/types'
+import { cn } from '@renderer/lib/utils'
 
 import { DashboardScreen } from '@renderer/screens/dashboard'
 import { DemoScreen } from '@renderer/screens/demo'
@@ -54,26 +68,173 @@ const SCREENS: Record<SectionId, () => React.JSX.Element> = {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  ready: 'bg-primary',
-  starting: 'bg-warning animate-pulse',
-  error: 'bg-critical',
-  stopped: 'bg-muted-foreground/50',
+  ready: 'bg-primary text-primary',
+  starting: 'bg-warning text-warning animate-pulse',
+  error: 'bg-critical text-critical',
+  stopped: 'bg-muted-foreground/50 text-muted-foreground/50',
+}
+
+function windowControls() {
+  return window.vscanner?.windowControls
+}
+
+/** Windows-style titlebar for the frameless window: a centred brand
+ *  (the balanced position in a titlebar), context label on the left,
+ *  real minimize / maximize / close at the right edge. The whole bar
+ *  is the drag region; the centred brand itself is click-through. */
+function TitleBar({ maximized }: { maximized: boolean }) {
+  const controls = windowControls()
+  const button =
+    'no-drag flex h-11 w-12 items-center justify-center text-muted-foreground transition-colors duration-100 hover:bg-foreground/[0.07] hover:text-foreground active:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70'
+  return (
+    <div
+      className="glass drag-region relative flex h-11 shrink-0 select-none items-center border-b border-sidebar-border"
+      onDoubleClick={() => void controls?.toggleMaximize()}
+    >
+      <span className="ml-4 hidden text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70 lg:block">
+        Android Auditing
+      </span>
+      <div className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2.5">
+        <img
+          src={brandIconUrl}
+          alt=""
+          className="size-6 rounded-[7px] shadow-[var(--shadow-card)] ring-1 ring-white/10"
+        />
+        <span className="text-[13px] font-semibold tracking-[0.01em]">V-Scanner</span>
+        <span className="rounded-full border border-border bg-card/70 px-2 py-px text-[10px] font-medium text-muted-foreground">
+          3.0 alpha
+        </span>
+      </div>
+      <div className="relative z-10 ml-auto flex items-stretch self-stretch">
+        <button
+          type="button"
+          aria-label="Minimize"
+          className={button}
+          onClick={() => void controls?.minimize()}
+        >
+          <Minus className="size-4" />
+        </button>
+        <button
+          type="button"
+          aria-label={maximized ? 'Restore' : 'Maximize'}
+          className={button}
+          onClick={() => void controls?.toggleMaximize()}
+        >
+          {maximized ? <Copy className="size-3.5" /> : <Square className="size-3.5" />}
+        </button>
+        <button
+          type="button"
+          aria-label="Close"
+          className={cn(button, 'hover:!bg-[#e81123] hover:!text-white active:!bg-[#e81123]/80')}
+          onClick={() => void controls?.close()}
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
+  )
 }
 
 export function AppShell() {
   const [active, setActive] = useState<SectionId>('dashboard')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [deviceError, setDeviceError] = useState<string | null>(null)
+  const [maximized, setMaximized] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const navInnerRef = useRef<HTMLDivElement | null>(null)
+  const navButtonRefs = useRef(new Map<SectionId, HTMLButtonElement>())
+  const [navPill, setNavPill] = useState<{ top: number; height: number } | null>(null)
+  const firstThemeRef = useRef(true)
 
   const backendStatus = useAppStore((state) => state.backendStatus)
   const devices = useAppStore((state) => state.devices)
   const selectedSerial = useAppStore((state) => state.selectedSerial)
+  const theme = useAppStore((state) => state.theme)
+  const setTheme = useAppStore((state) => state.setTheme)
   const setConfig = useAppStore((state) => state.setConfig)
   const setDevices = useAppStore((state) => state.setDevices)
   const selectSerial = useAppStore((state) => state.selectSerial)
   const refreshHistory = useAppStore((state) => state.refreshHistory)
 
   const current = sectionById(active)
+  const selectedDevice = devices.find((row) => row.serial === selectedSerial) ?? null
+  const actionableCount = devices.filter((row) => row.state === 'device').length
+  const engineState = backendStatus?.state ?? 'stopped'
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.dataset.theme = theme
+    // Cross-fade every surface on toggle (skipped on first paint).
+    if (firstThemeRef.current) {
+      firstThemeRef.current = false
+      return
+    }
+    root.classList.add('theme-anim')
+    const timer = window.setTimeout(() => root.classList.remove('theme-anim'), 450)
+    return () => window.clearTimeout(timer)
+  }, [theme])
+
+  /* Sliding selection pill behind the active nav item. */
+  useEffect(() => {
+    function measure() {
+      const btn = navButtonRefs.current.get(active)
+      if (!btn) return
+      const next = { top: btn.offsetTop, height: btn.offsetHeight }
+      setNavPill((prev) =>
+        prev && prev.top === next.top && prev.height === next.height ? prev : next,
+      )
+    }
+    const raf = window.requestAnimationFrame(measure)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('resize', measure)
+    }
+  }, [active])
+
+  /* Global click ripples on buttons/tabs. Direct DOM writes only. */
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const host = ((event.target as Element | null)?.closest?.(
+        'button, [role="tab"]',
+      ) ?? null) as HTMLElement | null
+      if (!host || host.hasAttribute('disabled')) return
+      const rect = host.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
+      host.classList.add('ripple-host')
+      const ink = document.createElement('span')
+      ink.className = 'ripple-ink'
+      ink.setAttribute('aria-hidden', 'true')
+      const diameter = Math.max(rect.width, rect.height) * 2.4
+      ink.style.width = `${diameter}px`
+      ink.style.height = `${diameter}px`
+      ink.style.left = `${event.clientX - rect.left - diameter / 2}px`
+      ink.style.top = `${event.clientY - rect.top - diameter / 2}px`
+      host.appendChild(ink)
+      const cleanup = (): void => {
+        ink.remove()
+        host.classList.remove('ripple-host')
+      }
+      ink.addEventListener('animationend', cleanup, { once: true })
+      window.setTimeout(cleanup, 700)
+    }
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [])
+
+  useEffect(() => {
+    const controls = windowControls()
+    if (!controls) return
+    void controls
+      .isMaximized()
+      .then(setMaximized)
+      .catch(() => undefined)
+    return controls.onMaximizedChange(setMaximized)
+  }, [])
 
   async function loadConfig() {
     try {
@@ -84,6 +245,7 @@ export function AppShell() {
   }
 
   async function loadDevices(announce = false) {
+    setRefreshing(true)
     try {
       const rows = await invoke<DeviceRow[]>('devices.list')
       setDevices(rows)
@@ -97,6 +259,8 @@ export function AppShell() {
       if (announce) {
         toast.error('Could not list devices', { description: errorMessage(error) })
       }
+    } finally {
+      setRefreshing(false)
     }
   }
 
@@ -126,153 +290,234 @@ export function AppShell() {
   }, [])
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
-        <div className="flex items-center gap-2.5 px-5 pb-5 pt-5">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary/30 to-primary/5 text-primary ring-1 ring-primary/25">
-            <ShieldCheck className="size-4.5" />
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold tracking-tight">V-Scanner</div>
-            <div className="text-[11px] text-muted-foreground">Android auditing</div>
-          </div>
-        </div>
+    <div className="flex h-screen flex-col bg-background text-foreground">
+      <TitleBar maximized={maximized} />
 
-        <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
-          {SECTION_GROUPS.map((group) => (
-            <div key={group}>
-              <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
-                {group}
-              </div>
-              <div className="space-y-0.5">
-                {SECTIONS.filter((section) => section.group === group).map((section) => {
-                  const isActive = section.id === active
-                  return (
-                    <button
-                      key={section.id}
-                      type="button"
-                      data-section={section.id}
-                      onClick={() => setActive(section.id)}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={
-                        'group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[13px] transition-all duration-150 ' +
-                        (isActive
-                          ? 'bg-gradient-to-r from-sidebar-accent to-sidebar-accent/40 text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.03)]'
-                          : 'text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground')
+      <div className="flex min-h-0 flex-1">
+        <aside className="glass flex w-[252px] shrink-0 flex-col border-r border-sidebar-border">
+          <nav className="flex-1 overflow-y-auto" aria-label="Sections">
+            <div ref={navInnerRef} className="relative space-y-5 px-3 pb-3 pt-4">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-3 right-3 rounded-lg bg-sidebar-accent shadow-[var(--inset-hi)] transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.3,0.64,1)]"
+                style={
+                  navPill
+                    ? {
+                        top: 0,
+                        height: navPill.height,
+                        transform: `translateY(${navPill.top}px)`,
+                        opacity: 1,
                       }
-                    >
-                      {isActive ? (
-                        <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
-                      ) : null}
-                      <section.icon
-                        className={
-                          'size-4 transition-colors ' +
-                          (isActive ? 'text-primary' : 'text-muted-foreground/80 group-hover:text-foreground')
-                        }
-                      />
-                      <span className="truncate">{section.title}</span>
-                    </button>
-                  )
-                })}
+                    : { top: 0, opacity: 0 }
+                }
+              />
+            {SECTION_GROUPS.map((group) => (
+              <div key={group}>
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-muted-foreground/80">
+                  {group}
+                </div>
+                <div className="space-y-0.5">
+                  {SECTIONS.filter((section) => section.group === group).map((section) => {
+                    const isActive = section.id === active
+                    return (
+                      <button
+                        key={section.id}
+                        ref={(el) => {
+                          if (el) navButtonRefs.current.set(section.id, el)
+                          else navButtonRefs.current.delete(section.id)
+                        }}
+                        type="button"
+                        data-section={section.id}
+                        onClick={() => setActive(section.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'group relative z-[1] flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] transition-all duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                          isActive
+                            ? 'font-medium text-foreground'
+                            : 'text-muted-foreground hover:bg-sidebar-accent/55 hover:text-foreground',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'flex size-6 shrink-0 items-center justify-center rounded-md transition-all duration-150',
+                            isActive
+                              ? 'glow-primary bg-primary/15 text-primary ring-1 ring-primary/25 dark:bg-primary/20'
+                              : 'text-muted-foreground/80 group-hover:bg-foreground/[0.06] group-hover:text-foreground',
+                          )}
+                        >
+                          <section.icon className="size-3.5" />
+                        </span>
+                        <span className="truncate">{section.title}</span>
+                        <ChevronRight
+                          aria-hidden
+                          className={cn(
+                            'ml-auto size-3.5 shrink-0 text-muted-foreground/60 transition-all duration-150',
+                            isActive ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0',
+                          )}
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+            </div>
+          </nav>
+
+          <div className="space-y-2.5 border-t border-sidebar-border p-3">
+            <button
+              type="button"
+              onClick={() => setActive('devices')}
+              className="group relative w-full overflow-hidden rounded-xl border border-border/80 bg-card/70 p-3 text-left shadow-[var(--inset-hi)] transition-all duration-150 hover:border-ring/35 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.99]"
+            >
+              <span className="hero-beam" aria-hidden />
+              <div className="relative flex items-center gap-2.5">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-info/12 text-info ring-1 ring-info/20 dark:bg-info/15">
+                  <Smartphone className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="mono block truncate text-xs font-medium">
+                    {selectedDevice ? selectedDevice.serial : 'No device selected'}
+                  </span>
+                  <span className="block truncate text-[11px] text-muted-foreground">
+                    {deviceError
+                      ? 'Device bridge unavailable'
+                      : selectedDevice
+                        ? `${selectedDevice.state} · ${actionableCount} ready`
+                        : 'Open Devices to attach one'}
+                  </span>
+                </span>
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </div>
+            </button>
+
+            <div className="flex items-center gap-2 px-1">
+              <span
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  STATUS_DOT[engineState] ?? STATUS_DOT.stopped,
+                  engineState === 'ready' && 'live-dot bg-primary',
+                )}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[11px] font-medium capitalize text-foreground">
+                  Engine {engineState}
+                </span>
+                <span
+                  className="block truncate text-[10px] text-muted-foreground/80"
+                  title={backendStatus?.detail}
+                >
+                  {backendStatus?.detail ?? 'waiting for the engine sidecar'}
+                </span>
+              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 shrink-0 rounded-lg"
+                    aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                    onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  >
+                    {theme === 'dark' ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <p className="px-1 text-[10px] text-muted-foreground/70">
+              Local only · no telemetry · no account
+            </p>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="glass flex h-16 shrink-0 items-center gap-4 border-b border-border/70 px-6">
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {current.group}
+              </div>
+              <div className="flex items-baseline gap-2.5">
+                <h1 className="truncate text-base font-semibold tracking-tight">
+                  {current.title}
+                </h1>
+                <p className="hidden max-w-md truncate text-xs text-muted-foreground xl:block">
+                  {current.subtitle}
+                </p>
               </div>
             </div>
-          ))}
-        </nav>
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden h-9 w-60 items-center gap-2 rounded-lg border border-input bg-background/60 px-3 text-xs text-muted-foreground shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] transition-all duration-150 hover:border-ring/35 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 lg:flex"
+              >
+                <Search className="size-3.5 shrink-0" />
+                <span className="truncate">Jump to a section…</span>
+                <kbd className="ml-auto shrink-0 rounded-md border border-border/80 bg-muted px-1.5 py-px text-[10px] font-medium">
+                  Ctrl K
+                </kbd>
+              </button>
 
-        <div className="border-t border-sidebar-border px-5 py-3 text-[11px] text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <span
-              className={
-                'size-1.5 rounded-full ' +
-                (STATUS_DOT[backendStatus?.state ?? 'stopped'] ?? STATUS_DOT.stopped)
-              }
-            />
-            <span className="capitalize">engine {backendStatus?.state ?? 'unknown'}</span>
-          </div>
-          <div className="mt-1 truncate text-muted-foreground/70" title={backendStatus?.detail}>
-            {backendStatus?.detail ?? 'waiting for the engine sidecar'}
-          </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void loadDevices(true)}
+                    className="gap-1.5"
+                    aria-label="Refresh device list"
+                  >
+                    <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
+                    <span className="hidden xl:inline">Refresh</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Re-run adb devices</TooltipContent>
+              </Tooltip>
+
+              <Select
+                value={selectedSerial ?? ''}
+                onValueChange={(value) => selectSerial(value || null)}
+                disabled={devices.length === 0}
+              >
+                <SelectTrigger className="h-9 w-52 text-xs xl:w-60">
+                  <SelectValue
+                    placeholder={
+                      deviceError
+                        ? 'No device bridge configured'
+                        : devices.length === 0
+                          ? 'No devices attached'
+                          : 'Select a device'
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {devices.map((device) => (
+                    <SelectItem key={device.serial} value={device.serial}>
+                      <span className="mono text-xs">{device.serial}</span>
+                      <Badge
+                        variant={device.state === 'device' ? 'default' : 'muted'}
+                        className="ml-2"
+                      >
+                        {device.state}
+                      </Badge>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </header>
+
+          <main className="relative min-h-0 flex-1 overflow-y-auto">
+            <div className="workbench-grid pointer-events-none absolute inset-0" aria-hidden />
+            <div key={active} className="screen-in relative mx-auto w-full max-w-[1440px] p-6 lg:p-7">
+              {SCREENS[active]()}
+            </div>
+          </main>
         </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-4 border-b px-5">
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
-              V-Scanner / {current.group}
-            </div>
-            <div className="flex items-baseline gap-2">
-              <h1 className="truncate text-[15px] font-semibold tracking-tight">{current.title}</h1>
-              <p className="truncate text-[11px] text-muted-foreground">{current.subtitle}</p>
-            </div>
-          </div>
-          <div className="ml-auto flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void loadDevices(true)}
-                  className="gap-1.5"
-                >
-                  <RefreshCw className="size-3.5" />
-                  Refresh
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Re-run adb devices</TooltipContent>
-            </Tooltip>
-
-            <Select
-              value={selectedSerial ?? ''}
-              onValueChange={(value) => selectSerial(value || null)}
-              disabled={devices.length === 0}
-            >
-              <SelectTrigger className="h-8 w-64 text-xs">
-                <SelectValue
-                  placeholder={
-                    deviceError
-                      ? 'No device bridge configured'
-                      : devices.length === 0
-                        ? 'No devices attached'
-                        : 'Select a device'
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {devices.map((device) => (
-                  <SelectItem key={device.serial} value={device.serial}>
-                    <span className="mono text-xs">{device.serial}</span>
-                    <Badge
-                      variant={device.state === 'device' ? 'default' : 'muted'}
-                      className="ml-2"
-                    >
-                      {device.state}
-                    </Badge>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPaletteOpen(true)}
-              className="gap-2 text-xs"
-            >
-              <CommandIcon className="size-3.5" />
-              <kbd className="rounded border border-border/70 bg-background/40 px-1 text-[10px]">
-                Ctrl K
-              </kbd>
-            </Button>
-          </div>
-        </header>
-
-        <main className="relative min-h-0 flex-1 overflow-y-auto">
-          <div className="pointer-events-none absolute inset-0 workbench-grid" />
-          <div key={active} className="screen-in relative mx-auto w-full max-w-[1400px] p-5">
-            {SCREENS[active]()}
-          </div>
-        </main>
       </div>
 
       <CommandPalette

@@ -18,6 +18,16 @@ import type {
 
 export type LogLine = { level: string; message: string; at: string }
 
+export type UiTheme = 'dark' | 'light'
+
+function initialTheme(): UiTheme {
+  try {
+    return window.localStorage.getItem('vscanner-theme') === 'light' ? 'light' : 'dark'
+  } catch {
+    return 'dark'
+  }
+}
+
 type JobProgress = {
   current: number
   total: number | null
@@ -42,6 +52,9 @@ type AppState = {
   sensors: SensorReading[]
   hardware: HardwareSnapshot | null
   snapshots: unknown[]
+  theme: UiTheme
+
+  setTheme: (theme: UiTheme) => void
 
   setBackendStatus: (status: BackendStatus) => void
   setConfig: (config: ConfigSnapshot | null) => void
@@ -75,7 +88,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   sensors: [],
   hardware: null,
   snapshots: [],
+  theme: initialTheme(),
 
+  setTheme: (theme) => {
+    try {
+      window.localStorage.setItem('vscanner-theme', theme)
+    } catch {
+      // Persistence is best-effort; the in-session theme still applies.
+    }
+    set({ theme })
+  },
   setBackendStatus: (backendStatus) => set({ backendStatus }),
   setConfig: (config) => set({ config }),
   setDevices: (devices) =>
