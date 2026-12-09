@@ -17,6 +17,7 @@ import {
 } from '@renderer/components/common'
 import { Button } from '@renderer/components/ui/button'
 import { Progress } from '@renderer/components/ui/progress'
+import { Slider } from '@renderer/components/ui/slider'
 import {
   Table,
   TableBody,
@@ -52,6 +53,7 @@ export function MonitoringScreen() {
 
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [intervalS, setIntervalS] = useState(2)
 
   const sessionActive = activeJob?.kind === 'monitoring_session'
   const ready = Boolean(selectedSerial)
@@ -88,7 +90,7 @@ export function MonitoringScreen() {
 
   function startSession() {
     void run('start', async () => {
-      await invoke('monitor.start', { serial: selectedSerial, interval_s: 2 })
+      await invoke('monitor.start', { serial: selectedSerial, interval_s: intervalS })
     })
   }
 
@@ -131,12 +133,27 @@ export function MonitoringScreen() {
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <span className="mono">{selectedSerial}</span>
             {sessionActive ? (
-              <span className="text-primary">· live session polling every 2 s</span>
+              <span className="text-primary">· live session polling every {intervalS} s</span>
             ) : (
               <span>· idle</span>
             )}
           </div>
         )}
+        <div className="mt-4 flex max-w-sm items-center gap-3">
+          <span className="shrink-0 text-[11px] text-muted-foreground">Poll interval</span>
+          <Slider
+            min={1}
+            max={10}
+            step={0.5}
+            value={[intervalS]}
+            onValueChange={([value]) => setIntervalS(value)}
+            disabled={!ready || sessionActive || busy !== null}
+            aria-label="Poll interval in seconds"
+          />
+          <span className="mono tnum w-10 shrink-0 text-right text-[11px] text-muted-foreground">
+            {intervalS} s
+          </span>
+        </div>
         {sessionActive ? <Progress className="mt-2" /> : null}
         <div className="mt-3">
           <ErrorNote message={error} />

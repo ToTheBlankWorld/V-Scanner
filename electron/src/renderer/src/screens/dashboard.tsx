@@ -33,6 +33,14 @@ import {
   TableRow,
 } from '@renderer/components/ui/table'
 import { cn } from '@renderer/lib/utils'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@renderer/components/ui/pagination'
 import { invoke, errorMessage } from '@renderer/lib/api'
 import { useAppStore } from '@renderer/lib/store'
 import type { DeviceRow } from '@renderer/lib/types'
@@ -131,6 +139,15 @@ export function DashboardScreen() {
       ) ?? 0,
   }))
   const findingsTotal = severityCounts.reduce((sum, row) => sum + row.count, 0)
+
+  const [historyPage, setHistoryPage] = useState(0)
+  const HISTORY_PAGE_SIZE = 8
+  const historyPageCount = Math.max(1, Math.ceil(history.length / HISTORY_PAGE_SIZE))
+  const safeHistoryPage = Math.min(historyPage, historyPageCount - 1)
+  const pageRows = history.slice(
+    safeHistoryPage * HISTORY_PAGE_SIZE,
+    safeHistoryPage * HISTORY_PAGE_SIZE + HISTORY_PAGE_SIZE,
+  )
 
   async function refreshDevices() {
     try {
@@ -355,6 +372,7 @@ export function DashboardScreen() {
               />
             </div>
           ) : (
+            <>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -367,7 +385,7 @@ export function DashboardScreen() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {history.slice(0, 8).map((entry) => (
+                {pageRows.map((entry) => (
                   <TableRow key={`${entry.finished_at_utc}-${entry.scan_id}`}>
                     <TableCell className="text-xs text-muted-foreground">
                       {entry.finished_at_utc.replace('T', ' ').replace('Z', '')}
@@ -385,6 +403,59 @@ export function DashboardScreen() {
                 ))}
               </TableBody>
             </Table>
+            {history.length > HISTORY_PAGE_SIZE ? (
+              <div className="border-t border-border/60 px-5 py-3">
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          setHistoryPage((page) => Math.max(0, page - 1))
+                        }}
+                        className={
+                          safeHistoryPage === 0
+                            ? 'pointer-events-none opacity-40'
+                            : undefined
+                        }
+                      />
+                    </PaginationItem>
+                    {Array.from({ length: historyPageCount }, (_, index) => (
+                      <PaginationItem key={index}>
+                        <PaginationLink
+                          href="#"
+                          isActive={index === safeHistoryPage}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setHistoryPage(index)
+                          }}
+                        >
+                          {index + 1}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ))}
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={(event) => {
+                          event.preventDefault()
+                          setHistoryPage((page) =>
+                            Math.min(historyPageCount - 1, page + 1),
+                          )
+                        }}
+                        className={
+                          safeHistoryPage >= historyPageCount - 1
+                            ? 'pointer-events-none opacity-40'
+                            : undefined
+                        }
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              </div>
+            ) : null}
+            </>
           )}
         </SectionCard>
 

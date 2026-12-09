@@ -4,8 +4,13 @@ import { toast } from 'sonner'
 
 import { ErrorNote, KeyValue, SectionCard } from '@renderer/components/common'
 import { Button } from '@renderer/components/ui/button'
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
-import { Label } from '@renderer/components/ui/label'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { Separator } from '@renderer/components/ui/separator'
 import { invoke, errorMessage } from '@renderer/lib/api'
 import { useAppStore } from '@renderer/lib/store'
@@ -75,8 +80,8 @@ export function SettingsScreen() {
         description="Absolute path to adb.exe (or a platform-tools directory). Stored in the engine config file."
       >
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="adb-path">ADB path</Label>
+          <Field>
+            <FieldLabel htmlFor="adb-path">ADB path</FieldLabel>
             <div className="flex gap-2">
               <Input
                 id="adb-path"
@@ -94,15 +99,22 @@ export function SettingsScreen() {
                 onClick={() => void validate()}
                 disabled={busy !== null}
               >
-                <ShieldQuestion className="size-4" />
+                {busy === 'validate' ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <ShieldQuestion className="size-4" />
+                )}
                 {busy === 'validate' ? 'Validating…' : 'Validate'}
               </Button>
               <Button onClick={() => void save()} disabled={busy !== null}>
-                <Save className="size-4" />
+                {busy === 'save' ? <Spinner className="size-4" /> : <Save className="size-4" />}
                 {busy === 'save' ? 'Saving…' : 'Save'}
               </Button>
             </div>
-          </div>
+            <FieldDescription>
+              Path to adb.exe, or the platform-tools folder containing it.
+            </FieldDescription>
+          </Field>
 
           {valid === true ? (
             <div className="flex items-center gap-2 text-xs text-primary">

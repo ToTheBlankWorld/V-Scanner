@@ -17,17 +17,28 @@ import {
   SectionCard,
   StateBadge,
 } from '@renderer/components/common'
-import { Button } from '@renderer/components/ui/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@renderer/components/ui/dialog'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@renderer/components/ui/alert-dialog'
+import { Button } from '@renderer/components/ui/button'
+import { Checkbox } from '@renderer/components/ui/checkbox'
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
+import { Label } from '@renderer/components/ui/label'
 import { Progress } from '@renderer/components/ui/progress'
+import { Textarea } from '@renderer/components/ui/textarea'
 import { Switch } from '@renderer/components/ui/switch'
 import {
   Table,
@@ -164,19 +175,33 @@ export function ForensicsScreen() {
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="Create a case" description="Case directory + manifest under the app-data root.">
-          <div className="space-y-2">
-            <Input
-              value={caseName}
-              onChange={(event) => setCaseName(event.target.value)}
-              placeholder="case name (letters, digits, dot, hyphen, underscore)"
-              className="h-8 text-xs"
-            />
-            <Input
-              value={caseNote}
-              onChange={(event) => setCaseNote(event.target.value)}
-              placeholder="optional note"
-              className="h-8 text-xs"
-            />
+          <div className="space-y-3">
+          <FieldGroup className="gap-3">
+            <Field>
+              <FieldLabel htmlFor="case-name">Case name</FieldLabel>
+              <Input
+                id="case-name"
+                value={caseName}
+                onChange={(event) => setCaseName(event.target.value)}
+                placeholder="e.g. pixel-audit-01"
+                className="h-8 text-xs"
+              />
+              <FieldDescription>
+                Letters, digits, dot, hyphen, underscore.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="case-note">Note (optional)</FieldLabel>
+              <Textarea
+                id="case-note"
+                value={caseNote}
+                onChange={(event) => setCaseNote(event.target.value)}
+                placeholder="Why this device, what to look for…"
+                rows={2}
+                className="text-xs"
+              />
+            </Field>
+          </FieldGroup>
             <Button
               size="sm"
               onClick={createCase}
@@ -255,18 +280,20 @@ export function ForensicsScreen() {
               placeholder="package to extract, e.g. com.example.app"
               className="mono h-8 text-xs"
             />
-            <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-muted-foreground">
               {SOURCES.map((source) => (
-                <label key={source} className="flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
+                <div key={source} className="flex items-center gap-1.5">
+                  <Checkbox
+                    id={`source-${source}`}
                     checked={sources[source]}
-                    onChange={(event) =>
-                      setSources((current) => ({ ...current, [source]: event.target.checked }))
+                    onCheckedChange={(checked) =>
+                      setSources((current) => ({ ...current, [source]: checked === true }))
                     }
                   />
-                  {source}
-                </label>
+                  <Label htmlFor={`source-${source}`} className="cursor-pointer text-[11px]">
+                    {source}
+                  </Label>
+                </div>
               ))}
             </div>
             <Button
@@ -399,39 +426,41 @@ export function ForensicsScreen() {
         </SectionCard>
       ) : null}
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-warning">
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-warning">
               <ShieldAlert className="size-4" /> Extract WiFi secrets in cleartext?
-            </DialogTitle>
-            <DialogDescription>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
               This writes a second file containing unredacted WiFi PSKs. The manifest records the
               explicit-unredacted preset. Type <span className="mono font-semibold">EXTRACT CLEARTEXT</span> to
               confirm.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
           <Input
             value={confirmText}
             onChange={(event) => setConfirmText(event.target.value)}
             placeholder="EXTRACT CLEARTEXT"
             className="mono h-8 text-xs"
           />
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(false)}>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => setConfirmOpen(false)}
+              className="h-8 rounded-lg px-3 text-xs"
+            >
               Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
+            </AlertDialogCancel>
+            <AlertDialogAction
               disabled={confirmText !== 'EXTRACT CLEARTEXT'}
               onClick={wifiCleartext}
+              className="h-8 rounded-lg bg-gradient-to-b from-destructive to-destructive/80 px-3 text-xs text-destructive-foreground hover:bg-destructive/90"
             >
               Extract cleartext
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

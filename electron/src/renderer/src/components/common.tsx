@@ -3,6 +3,14 @@ import type { ReactNode } from 'react'
 
 import { Badge } from '@renderer/components/ui/badge'
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@renderer/components/ui/empty'
+import {
   Card,
   CardContent,
   CardDescription,
@@ -229,18 +237,20 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border/90 bg-muted/25 px-6 py-12 text-center">
-      <div className="relative flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border">
-        <span
-          aria-hidden
-          className="absolute inset-0 animate-ping rounded-full border border-primary/30 [animation-duration:2.6s]"
-        />
-        <Icon className="size-5" />
-      </div>
-      <div className="text-sm font-medium">{title}</div>
-      <p className="max-w-md text-xs leading-relaxed text-muted-foreground">{description}</p>
-      {action}
-    </div>
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon" className="relative">
+          <span
+            aria-hidden
+            className="absolute inset-0 animate-ping rounded-full border border-primary/30 [animation-duration:2.6s]"
+          />
+          <Icon />
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription className="max-w-md">{description}</EmptyDescription>
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
   )
 }
 

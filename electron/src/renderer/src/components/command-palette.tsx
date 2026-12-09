@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { invoke, errorMessage } from '@renderer/lib/api'
+import { Kbd } from '@renderer/components/ui/kbd'
 import { SECTIONS, type SectionId } from '@renderer/lib/sections'
 import { useAppStore } from '@renderer/lib/store'
 import { cn } from '@renderer/lib/utils'
@@ -60,9 +61,7 @@ export function CommandPalette({ open, onOpenChange, onNavigate }: Props) {
           placeholder="Jump to a section or run an action…"
           className="h-14 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/70"
         />
-        <kbd className="shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-          esc
-        </kbd>
+        <Kbd>esc</Kbd>
       </div>
       <Command.List className="max-h-[22rem] overflow-y-auto p-2">
         <Command.Empty className="px-3 py-8 text-center text-sm text-muted-foreground">
@@ -140,10 +139,10 @@ export function CommandPalette({ open, onOpenChange, onNavigate }: Props) {
       </Command.List>
       <div className="flex items-center gap-4 border-t px-4 py-2.5 text-[11px] text-muted-foreground">
         <span className={cn('flex items-center gap-1.5')}>
-          <kbd className="rounded border border-border bg-muted px-1 py-px text-[10px]">↑↓</kbd> navigate
+          <Kbd>↑↓</Kbd> navigate
         </span>
         <span className="flex items-center gap-1.5">
-          <kbd className="rounded border border-border bg-muted px-1 py-px text-[10px]">↵</kbd> open
+          <Kbd>↵</Kbd> open
         </span>
         <span className="ml-auto">Local only — palette never leaves the app</span>
       </div>
