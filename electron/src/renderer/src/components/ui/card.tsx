@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'rounded-xl border bg-gradient-to-b from-card to-card/75 text-card-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.03),0_12px_32px_-20px_rgb(0_0_0/0.9)]',
+        'rich-surface rounded-2xl bg-card text-card-foreground shadow-[var(--shadow-card)] transition-shadow duration-200',
         className,
       )}
       {...props}
@@ -19,11 +19,11 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('text-sm font-semibold leading-none tracking-tight', className)} {...props} />
+  return <div className={cn('text-[15px] font-semibold leading-none tracking-tight', className)} {...props} />
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div className={cn('text-xs text-muted-foreground', className)} {...props} />
+  return <div className={cn('text-xs leading-relaxed text-muted-foreground', className)} {...props} />
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<'div'>) {

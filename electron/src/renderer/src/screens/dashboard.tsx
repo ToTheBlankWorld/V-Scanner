@@ -1,13 +1,17 @@
 import {
   Activity,
+  Check,
   Cpu,
   FileText,
+  History,
+  Minus,
   RefreshCw,
   ShieldCheck,
   Smartphone,
   Stethoscope,
   Wifi,
 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import {
@@ -28,9 +32,45 @@ import {
   TableHeader,
   TableRow,
 } from '@renderer/components/ui/table'
+import { cn } from '@renderer/lib/utils'
 import { invoke, errorMessage } from '@renderer/lib/api'
 import { useAppStore } from '@renderer/lib/store'
 import type { DeviceRow } from '@renderer/lib/types'
+
+/** Counts between values with an ease-out whenever the number changes
+ *  (first mount counts up from zero). Reduced-motion safe. */
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(value)
+  const previous = useRef(0)
+
+  useEffect(() => {
+    const from = previous.current
+    const to = value
+    if (from === to) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(to)
+      previous.current = to
+      return
+    }
+    let raf = 0
+    const start = performance.now()
+    const duration = 650
+    const tick = (now: number): void => {
+      const progress = Math.min(1, (now - start) / duration)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setDisplay(Math.round(from + (to - from) * eased))
+      if (progress < 1) {
+        raf = window.requestAnimationFrame(tick)
+      } else {
+        previous.current = to
+      }
+    }
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
+  }, [value])
+
+  return <>{display}</>
+}
 
 export function DashboardScreen() {
   const backendStatus = useAppStore((state) => state.backendStatus)
@@ -46,6 +86,52 @@ export function DashboardScreen() {
   const actionable = devices.filter((row) => row.state === 'device')
   const engineReady = backendStatus?.state === 'ready'
 
+  // Session readiness is derived only from live session facts — it is a
+  // checklist of this app's own plumbing, never a device security score.
+  const checks = [
+    { icon: Cpu, label: 'Engine sidecar', state: engineReady ? 'ready' : 'not ready', ok: engineReady },
+    {
+      icon: Wifi,
+      label: 'ADB path configured',
+      state: config?.has_path ? 'configured' : 'not set',
+      ok: Boolean(config?.has_path),
+    },
+    {
+      icon: Smartphone,
+      label: 'Authorized device ready',
+      state: `${actionable.length} ready`,
+      ok: actionable.length > 0,
+    },
+    {
+      icon: History,
+      label: 'Scan history recorded',
+      state: `${history.length} record${history.length === 1 ? '' : 's'}`,
+      ok: history.length > 0,
+    },
+  ]
+  const passedChecks = checks.filter((check) => check.ok).length
+  const RING_RADIUS = 34
+  const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+  const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] as const
+  const SEVERITY_BAR: Record<string, string> = {
+    CRITICAL: 'bg-critical',
+    HIGH: 'bg-orange-500',
+    MEDIUM: 'bg-warning',
+    LOW: 'bg-info',
+    INFO: 'bg-muted-foreground/60',
+  }
+  const severityCounts = SEVERITIES.map((severity) => ({
+    severity,
+    count:
+      lastBundle?.apps.reduce(
+        (sum, app) =>
+          sum + app.findings.filter((finding) => finding.severity === severity).length,
+        0,
+      ) ?? 0,
+  }))
+  const findingsTotal = severityCounts.reduce((sum, row) => sum + row.count, 0)
+
   async function refreshDevices() {
     try {
       const rows = await invoke<DeviceRow[]>('devices.list')
@@ -60,11 +146,7 @@ export function DashboardScreen() {
     <div className="space-y-4">
       <HeroBanner
         eyebrow="Local-only Android auditing"
-        title={
-          <>
-            Your device, audited <span className="text-primary">honestly</span>.
-          </>
-        }
+        title="Your device, audited honestly."
         subtitle="Permissions, SDK age, cleartext endpoints and credential patterns over ADB. Redacted by construction, never phoned home, and explicit about what it could not verify."
         chips={
           <>
@@ -72,7 +154,11 @@ export function DashboardScreen() {
               <span
                 className={
                   'size-1.5 rounded-full ' +
-                  (engineReady ? 'bg-primary' : backendStatus?.state === 'error' ? 'bg-critical' : 'bg-warning')
+                  (engineReady
+                    ? 'live-dot bg-primary text-primary'
+                    : backendStatus?.state === 'error'
+                      ? 'bg-critical'
+                      : 'bg-warning')
                 }
               />
               Engine {backendStatus?.state ?? 'unknown'}
@@ -129,6 +215,124 @@ export function DashboardScreen() {
           }
           tone={lastScanStatus === 'succeeded' ? 'primary' : lastScanStatus ? 'danger' : 'neutral'}
         />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[400px_1fr]">
+        <SectionCard
+          title="Session readiness"
+          description="Live plumbing checkpoints — not a device security score."
+        >
+          <div className="flex items-center gap-5">
+            <div className="relative size-[92px] shrink-0" role="img" aria-label={`${passedChecks} of ${checks.length} readiness checks passed`}>
+              <svg width="92" height="92" viewBox="0 0 92 92" className="-rotate-90">
+                <defs>
+                  <linearGradient id="readiness-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="var(--primary)" />
+                    <stop offset="100%" stopColor="var(--info)" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="46"
+                  cy="46"
+                  r={RING_RADIUS}
+                  fill="none"
+                  stroke="var(--muted)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="46"
+                  cy="46"
+                  r={RING_RADIUS}
+                  fill="none"
+                  stroke="url(#readiness-grad)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={RING_CIRCUMFERENCE}
+                  strokeDashoffset={RING_CIRCUMFERENCE * (1 - passedChecks / checks.length)}
+                  className="transition-all duration-700 ease-out"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="tnum text-lg font-semibold leading-none">
+                  {passedChecks}/{checks.length}
+                </span>
+                <span className="mt-1 text-[10px] text-muted-foreground">checks</span>
+              </div>
+            </div>
+            <ul className="min-w-0 flex-1 space-y-1">
+              {checks.map((check) => (
+                <li key={check.label} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5">
+                  <span
+                    className={cn(
+                      'flex size-6 shrink-0 items-center justify-center rounded-full ring-1',
+                      check.ok
+                        ? 'bg-primary/12 text-primary ring-primary/25 dark:bg-primary/15'
+                        : 'bg-muted text-muted-foreground ring-border',
+                    )}
+                  >
+                    {check.ok ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
+                  </span>
+                  <span className="truncate text-xs font-medium">{check.label}</span>
+                  <span className="mono tnum ml-auto shrink-0 truncate text-[11px] text-muted-foreground">
+                    {check.state}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Findings by severity"
+          description={
+            lastBundle
+              ? `Last completed scan this session · ${findingsTotal} findings across ${lastBundle.summary.total_apps} apps`
+              : 'Finish a full-device scan and its severity mix appears here.'
+          }
+        >
+          {lastBundle && findingsTotal > 0 ? (
+            <div className="space-y-4">
+              <div
+                className="flex h-3 overflow-hidden rounded-full bg-muted shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)]"
+                role="img"
+                aria-label={`Severity mix: ${severityCounts.map((row) => `${row.severity} ${row.count}`).join(', ')}`}
+              >
+                {severityCounts
+                  .filter((row) => row.count > 0)
+                  .map((row) => (
+                    <div
+                      key={row.severity}
+                      className={cn('h-full transition-all duration-500', SEVERITY_BAR[row.severity])}
+                      style={{ width: `${(row.count / findingsTotal) * 100}%` }}
+                    />
+                  ))}
+              </div>
+              <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                {severityCounts.map((row) => (
+                  <div key={row.severity} className="flex items-center gap-2 text-xs">
+                    <span className={cn('size-2 rounded-full', SEVERITY_BAR[row.severity])} aria-hidden />
+                    <span className="font-medium">{row.severity}</span>
+                    <span className="tnum mono ml-auto text-muted-foreground">
+                      <AnimatedNumber value={row.count} />
+                      <span className="text-muted-foreground/60">
+                        {' '}
+                        ({findingsTotal ? Math.round((row.count / findingsTotal) * 100) : 0}%)
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-[104px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border/90 bg-muted/20 px-4 text-center">
+              <p className="text-xs font-medium">No completed bundle this session</p>
+              <p className="max-w-sm text-[11px] leading-relaxed text-muted-foreground">
+                Run a full-device scan from Scan &amp; findings — counts stream from the real
+                bundle, nothing is estimated.
+              </p>
+            </div>
+          )}
+        </SectionCard>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">

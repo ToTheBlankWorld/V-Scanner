@@ -80,8 +80,11 @@ def build_bridge(out_dir: Path = DEFAULT_OUT, *, keep_work: bool = False) -> Pat
             f"--output-dir={dist}",
             "--output-folder-name=vscanner-bridge.dist",
             f"--output-filename={BRIDGE_EXECUTABLE_NAME}",
-            str(launcher),
         ]
+        icon_path = REPO_ROOT / "electron" / "build" / "icon.ico"
+        if icon_path.is_file():
+            command.append(f"--windows-icon-from-ico={icon_path}")
+        command.append(str(launcher))
         print("[backend] compiling with Nuitka …")
         proc = subprocess.run(command, cwd=str(REPO_ROOT), check=False)
         if proc.returncode != 0:

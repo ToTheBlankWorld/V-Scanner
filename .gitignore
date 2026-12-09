@@ -177,6 +177,10 @@ ehthumbs.db
 electron/out/
 electron/release/
 electron/resources/backend/
+# The packaged-app icon is a tracked source asset (electron-builder needs
+# it on a clean clone); the generic build/ rule above must not swallow it.
+!electron/build/
+!electron/build/icon.ico
 
 # Agent/tooling session state
 .zcode/

@@ -5,6 +5,7 @@
  * preload the only bridge. Navigation away from the app and all new windows
  * are blocked (a local-only tool must never become a browser).
  */
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { app, BrowserWindow, shell } from 'electron'
@@ -17,13 +18,20 @@ const backend = new EngineBackend()
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): BrowserWindow {
+  // Brand icon for the window/taskbar in dev (packaged builds get the
+  // exe icon from electron-builder; the .ico is not shipped in asar).
+  const iconPath = join(__dirname, '../../build/icon.ico')
   const window = new BrowserWindow({
+    ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     width: 1440,
     height: 900,
     minWidth: 1080,
     minHeight: 720,
     show: false,
-    backgroundColor: '#0a0c0f',
+    // Frameless: the renderer draws a Windows-style titlebar (drag region
+    // plus minimize / maximize / close over IPC in ipc.ts).
+    frame: false,
+    backgroundColor: '#171512',
     title: 'V-Scanner',
     autoHideMenuBar: true,
     webPreferences: {
