@@ -5,7 +5,7 @@
  * preload the only bridge. Navigation away from the app and all new windows
  * are blocked (a local-only tool must never become a browser).
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { app, BrowserWindow, shell } from 'electron'
@@ -17,14 +17,50 @@ import { registerIpc } from './ipc'
 const backend = new EngineBackend()
 let mainWindow: BrowserWindow | null = null
 
+// Window geometry persistence (userData/window-state.json): reopen where
+// the user left the app. Corrupt/missing state falls back to defaults.
+const WINDOW_STATE_PATH = join(app.getPath('userData'), 'window-state.json')
+
+type SavedWindowState = {
+  x?: number
+  y?: number
+  width?: number
+  height?: number
+  maximized?: boolean
+}
+
+function loadWindowState(): SavedWindowState {
+  try {
+    return JSON.parse(readFileSync(WINDOW_STATE_PATH, 'utf-8')) as SavedWindowState
+  } catch {
+    return {}
+  }
+}
+
+function saveWindowState(win: BrowserWindow): void {
+  try {
+    const bounds = win.isMaximized() ? win.getNormalBounds() : win.getBounds()
+    writeFileSync(
+      WINDOW_STATE_PATH,
+      JSON.stringify({ ...bounds, maximized: win.isMaximized() }),
+    )
+  } catch {
+    // Persistence is best-effort; a failed save never blocks the window.
+  }
+}
+
 function createWindow(): BrowserWindow {
   // Brand icon for the window/taskbar in dev (packaged builds get the
   // exe icon from electron-builder; the .ico is not shipped in asar).
   const iconPath = join(__dirname, '../../build/icon.ico')
+  const saved = loadWindowState()
   const window = new BrowserWindow({
     ...(existsSync(iconPath) ? { icon: iconPath } : {}),
-    width: 1440,
-    height: 900,
+    ...(typeof saved.x === 'number' && typeof saved.y === 'number'
+      ? { x: saved.x, y: saved.y }
+      : {}),
+    width: Math.max(1080, saved.width ?? 1440),
+    height: Math.max(720, saved.height ?? 900),
     minWidth: 1080,
     minHeight: 720,
     show: false,
@@ -43,7 +79,18 @@ function createWindow(): BrowserWindow {
     },
   })
 
-  window.once('ready-to-show', () => window.show())
+  window.once('ready-to-show', () => {
+    window.show()
+    if (saved.maximized) window.maximize()
+  })
+
+  let saveTimer: ReturnType<typeof setTimeout> | undefined
+  const persist = (): void => {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => saveWindowState(window), 300)
+  }
+  window.on('resize', persist)
+  window.on('move', persist)
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url)

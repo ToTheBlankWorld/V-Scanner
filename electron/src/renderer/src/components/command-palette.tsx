@@ -1,5 +1,16 @@
 import { Command } from 'cmdk'
-import { ArrowRight, FlaskConical, RefreshCw, Search, Stethoscope } from 'lucide-react'
+import {
+  ArrowRight,
+  Bug,
+  FlaskConical,
+  Moon,
+  Package,
+  RefreshCw,
+  Search,
+  Smartphone,
+  Stethoscope,
+  Sun,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -24,6 +35,14 @@ export function CommandPalette({ open, onOpenChange, onNavigate }: Props) {
   const [query, setQuery] = useState('')
   const setDevices = useAppStore((state) => state.setDevices)
   const selectedSerial = useAppStore((state) => state.selectedSerial)
+  const selectSerial = useAppStore((state) => state.selectSerial)
+  const inventory = useAppStore((state) => state.inventory)
+  const findings = useAppStore((state) => state.findings)
+  const devices = useAppStore((state) => state.devices)
+  const theme = useAppStore((state) => state.theme)
+  const setTheme = useAppStore((state) => state.setTheme)
+  const setDeviceSearch = useAppStore((state) => state.setDeviceSearch)
+  const setScanSearch = useAppStore((state) => state.setScanSearch)
 
   useEffect(() => {
     if (!open) setQuery('')
@@ -94,10 +113,113 @@ export function CommandPalette({ open, onOpenChange, onNavigate }: Props) {
             </Command.Item>
           ))}
         </Command.Group>
+        {devices.length > 0 ? (
+          <Command.Group
+            heading="Devices"
+            className="px-1 py-1.5 text-[11px] font-medium text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1.5"
+          >
+            {devices.slice(0, 6).map((device) => (
+              <Command.Item
+                key={device.serial}
+                value={`device ${device.serial} ${device.state}`}
+                onSelect={() =>
+                  run(() => {
+                    selectSerial(device.serial)
+                    onNavigate('devices')
+                  })
+                }
+                className={ITEM}
+              >
+                <span className={ICON_TILE}>
+                  <Smartphone className="size-4" />
+                </span>
+                <span className="mono min-w-0 truncate text-xs">{device.serial}</span>
+                <span className="ml-auto text-[11px] capitalize text-muted-foreground">
+                  {device.state}
+                </span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ) : null}
+        {inventory.length > 0 ? (
+          <Command.Group
+            heading="Apps"
+            className="px-1 py-1.5 text-[11px] font-medium text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1.5"
+          >
+            {inventory.slice(0, 8).map((app) => (
+              <Command.Item
+                key={app.package_name}
+                value={`app ${app.label} ${app.package_name}`}
+                onSelect={() =>
+                  run(() => {
+                    setDeviceSearch(app.package_name)
+                    onNavigate('devices')
+                  })
+                }
+                className={ITEM}
+              >
+                <span className={ICON_TILE}>
+                  <Package className="size-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-medium">{app.label}</span>
+                  <span className="mono block truncate text-[10px] text-muted-foreground">
+                    {app.package_name}
+                  </span>
+                </span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ) : null}
+        {findings.length > 0 ? (
+          <Command.Group
+            heading="Findings"
+            className="px-1 py-1.5 text-[11px] font-medium text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1.5"
+          >
+            {findings.slice(0, 8).map((finding) => (
+              <Command.Item
+                key={finding.id}
+                value={`finding ${finding.title} ${finding.app?.package_name ?? ''} ${finding.severity}`}
+                onSelect={() =>
+                  run(() => {
+                    setScanSearch(finding.title)
+                    onNavigate('scan')
+                  })
+                }
+                className={ITEM}
+              >
+                <span className={ICON_TILE}>
+                  <Bug className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-medium">{finding.title}</span>
+                  <span className="mono block truncate text-[10px] text-muted-foreground">
+                    {finding.app?.package_name ?? 'device-scope'}
+                  </span>
+                </span>
+                <span className="ml-auto shrink-0 text-[10px] font-semibold text-muted-foreground">
+                  {finding.severity}
+                </span>
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ) : null}
         <Command.Group
           heading="Actions"
           className="px-1 py-1.5 text-[11px] font-medium text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1.5"
         >
+          <Command.Item
+            value="toggle theme light dark appearance"
+            onSelect={() => run(() => setTheme(theme === 'dark' ? 'light' : 'dark'))}
+            className={ITEM}
+          >
+            <span className={ICON_TILE}>
+              {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </span>
+            <span className="font-medium">
+              Toggle {theme === 'dark' ? 'light' : 'dark'} theme
+            </span>
+          </Command.Item>
           <Command.Item
             value="refresh devices adb"
             onSelect={() => run(() => void refreshDevices())}

@@ -533,11 +533,17 @@ DANGEROUS_PERMISSIONS: Dict[str, PermissionInfo] = {
 # SDK version security thresholds (Any-typed dict: values keep the legacy
 # heterogenous layout — ints, name/risk categories, and sub-dicts per API).
 SDK_SECURITY_INFO: Dict[str, Any] = {
+    # Table extended to API 37 (Android 17) after emulator testing;
+    # min_recommended stays at the legacy 28 floor so existing finding
+    # streams/golden fixtures do not change meaning with a table update.
     "min_recommended": 28,  # Android 9.0 Pie
     "min_secure": 26,       # Android 8.0 Oreo
     "deprecated": 23,       # Android 6.0 Marshmallow
     "versions": {
-        34: {"name": "Android 14", "status": "Current", "risk": RiskLevel.INFO},
+        37: {"name": "Android 17", "status": "Current", "risk": RiskLevel.INFO},
+        36: {"name": "Android 16", "status": "Supported", "risk": RiskLevel.INFO},
+        35: {"name": "Android 15", "status": "Supported", "risk": RiskLevel.INFO},
+        34: {"name": "Android 14", "status": "Supported", "risk": RiskLevel.INFO},
         33: {"name": "Android 13", "status": "Supported", "risk": RiskLevel.INFO},
         32: {"name": "Android 12L", "status": "Supported", "risk": RiskLevel.INFO},
         31: {"name": "Android 12", "status": "Supported", "risk": RiskLevel.LOW},

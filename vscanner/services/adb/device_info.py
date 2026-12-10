@@ -92,6 +92,25 @@ class DeviceInfoService:
         if kernel:
             profile_dict["kernel"] = kernel
 
+        # Emulator detection from the qemu hint props + fingerprint/model
+        # tokens. Purely derived from observed device-reported strings —
+        # never from the serial prefix alone.
+        qemu_hints = " ".join(
+            str(profile_dict.get(key) or "")
+            for key in ("fingerprint", "model", "device", "hardware", "board")
+        ).lower()
+        qemu_props = (
+            self._getprop("ro.kernel.qemu").lower(),
+            self._getprop("ro.boot.qemu").lower(),
+        )
+        profile_dict["is_emulator"] = bool(
+            any(v in ("1", "true") for v in qemu_props)
+            or any(
+                token in qemu_hints
+                for token in ("sdk_gphone", "emu64", "goldfish", "ranchu", "generic")
+            )
+        )
+
         return DeviceProfile(**profile_dict)
 
     def get_full_profile(self) -> DeviceProfile:

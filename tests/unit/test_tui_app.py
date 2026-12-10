@@ -9,6 +9,7 @@ provisioning operation happens in any test here.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -68,6 +69,20 @@ class TestStartup:
             await pilot.pause(0.6)
             second = str(label.render().plain)
             assert second != first
+
+    async def test_restores_and_saves_last_section(self, tmp_path: Path) -> None:
+        state = tmp_path / "tui-state.json"
+        state.write_text(json.dumps({"section": "settings"}), encoding="utf-8")
+        app = VScannerApp(
+            config_service=ConfigService(tmp_path / "config.json"),
+            state_path=state,
+        )
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert type(app.screen).__name__ == "SettingsScreen"
+            app.switch_to_section("doctor")
+            await pilot.pause()
+            assert json.loads(state.read_text(encoding="utf-8"))["section"] == "doctor"
 
     async def test_initial_screen_is_dashboard(self, make_app) -> None:
         app = make_app()

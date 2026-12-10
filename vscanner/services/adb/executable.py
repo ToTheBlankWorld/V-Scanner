@@ -17,6 +17,7 @@ from vscanner.core.errors import AdbNotAvailable
 
 __all__ = [
     "check_adb_valid",
+    "detect_adb_candidates",
     "resolve_adb_path",
     "resolve_adb_launch_path",
     "SYSTEM_ADB_NAME",
@@ -89,6 +90,57 @@ def check_system_adb() -> bool:
     if not resolved:
         return False
     return check_adb_valid(SYSTEM_ADB_NAME)
+
+
+def detect_adb_candidates() -> list[dict]:
+    """Discover plausible ADB locations without touching config (SC-7
+    auto-detect for the Settings "Detect" affordance): Android SDK env
+    vars, the default per-user SDK install, the provisioned tools dir
+    (platform-tools and the scrcpy bundle), then PATH. Each existing
+    candidate is probe-validated; duplicates collapse by resolved path.
+    Returns ``[{path, source, valid}]`` best-first (valid ones first
+    within each source priority). Purely observational — saves nothing."""
+    exe_name = "adb.exe" if os.name == "nt" else "adb"
+    raw: list[tuple[Path, str]] = []
+
+    for env_name in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        env_value = os.environ.get(env_name)
+        if env_value:
+            raw.append((Path(env_value) / "platform-tools" / exe_name, env_name))
+
+    home = Path.home()
+    sdk_defaults = (
+        [home / "AppData" / "Local" / "Android" / "Sdk"] if os.name == "nt"
+        else [home / "Android" / "Sdk", home / "Library" / "Android" / "sdk"]
+    )
+    raw += [(base / "platform-tools" / exe_name, "default SDK location") for base in sdk_defaults]
+
+    try:
+        from vscanner.core.paths import tools_dir
+
+        raw.append((tools_dir() / "platform-tools" / exe_name, "provisioned tools"))
+        raw.append((tools_dir() / "scrcpy" / exe_name, "scrcpy bundle"))
+    except Exception:
+        pass
+
+    which = shutil.which(SYSTEM_ADB_NAME)
+    if which:
+        raw.append((Path(which), "PATH"))
+
+    seen: set[str] = set()
+    candidates: list[dict] = []
+    for path, source in raw:
+        key = str(path).lower()
+        if key in seen or not path.is_file():
+            continue
+        seen.add(key)
+        candidates.append({
+            "path": str(path),
+            "source": source,
+            "valid": check_adb_valid(str(path)),
+        })
+    candidates.sort(key=lambda c: (not c["valid"],))
+    return candidates
 
 
 def resolve_adb_path(

@@ -42,12 +42,16 @@ class TestCommandConstruction:
     def test_default_uses_path_adb_with_no_serial(self, run_patch):
         ai = scanner.ADBInterface()
         ai._run_cmd(["devices"])
-        assert run_patch.calls == [["adb", "devices"]]
+        # argv[0] is "adb" when on PATH, else the engine-configured SDK
+        # platform-tools path (standalone scanner.py resolution).
+        assert run_patch.calls[0][0].endswith(("adb", "adb.exe"))
+        assert run_patch.calls[0][1:] == ["devices"]
 
     def test_serial_flag_injected_after_path(self, run_patch):
         ai = scanner.ADBInterface(device="SERIAL123")
         ai._run_cmd(["shell", "getprop"])
-        assert run_patch.calls == [["adb", "-s", "SERIAL123", "shell", "getprop"]]
+        assert run_patch.calls[0][0].endswith(("adb", "adb.exe"))
+        assert run_patch.calls[0][1:] == ["-s", "SERIAL123", "shell", "getprop"]
 
     def test_custom_adb_path(self, run_patch):
         ai = scanner.ADBInterface(adb_path=r"C:\tools\adb.exe")
@@ -124,13 +128,15 @@ class TestPackageListing:
     def test_third_party_flag_appended(self, run_patch):
         run_patch.queue(("package:com.a\npackage:com.b\n", "", 0))
         packages = scanner.ADBInterface().list_packages(include_system=False)
-        assert run_patch.calls[0] == ["adb", "shell", "pm", "list", "packages", "-3"]
+        assert run_patch.calls[0][0].endswith(("adb", "adb.exe"))
+        assert run_patch.calls[0][1:] == ["shell", "pm", "list", "packages", "-3"]
         assert packages == ["com.a", "com.b"]
 
     def test_system_flag_omits_dash_three(self, run_patch):
         run_patch.queue(("package:com.sys.app\n", "", 0))
         packages = scanner.ADBInterface().list_packages(include_system=True)
-        assert run_patch.calls[0] == ["adb", "shell", "pm", "list", "packages"]
+        assert run_patch.calls[0][0].endswith(("adb", "adb.exe"))
+        assert run_patch.calls[0][1:] == ["shell", "pm", "list", "packages"]
         assert packages == ["com.sys.app"]
 
     def test_failure_returns_empty_list(self, run_patch):

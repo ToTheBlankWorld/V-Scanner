@@ -558,6 +558,7 @@ class DeviceProfile:
     ip: Optional[str] = None
     mac: Optional[str] = None
     root_status: RootStatus = RootStatus.UNKNOWN
+    is_emulator: bool = False  # derived from qemu props / fingerprint hints
 
 
 # ---------------------------------------------------------------------------
