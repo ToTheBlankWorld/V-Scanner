@@ -25,7 +25,6 @@ import com.vsecurity.scanner.data.model.ScannedApp
 import com.vsecurity.scanner.ui.components.BrandHeader
 import com.vsecurity.scanner.ui.components.EntranceItem
 import com.vsecurity.scanner.ui.components.PulsingOrb
-import com.vsecurity.scanner.ui.components.ScanBeam
 import com.vsecurity.scanner.ui.theme.*
 import com.vsecurity.scanner.ui.viewmodel.ScannerViewModel
 import com.vsecurity.scanner.ui.viewmodel.ScanState
@@ -178,7 +177,6 @@ fun ScanButton(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
-        Box {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -216,8 +214,6 @@ fun ScanButton(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-        ScanBeam(modifier = Modifier.matchParentSize())
         }
     }
 }
@@ -266,12 +262,6 @@ fun ScanProgressCard(
                     .fillMaxWidth()
                     .height(10.dp)
                     .clip(RoundedCornerShape(5.dp))
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            ScanBeam(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(14.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
