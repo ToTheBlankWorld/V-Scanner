@@ -176,37 +176,6 @@ fun PulsingOrb(
     }
 }
 
-/** Horizontal scan beam travelling top↔bottom inside its parent bounds. */
-@Composable
-fun ScanBeam(modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
-    val beamColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color
-    val transition = rememberInfiniteTransition(label = "scanBeam")
-    val fraction by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "beamY"
-    )
-    BoxWithConstraints(modifier = modifier) {
-        val y = (maxHeight.value * fraction).dp
-        Box(
-            Modifier
-                .offset(y = y)
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Transparent, beamColor, Color.Transparent)
-                    ),
-                    RoundedCornerShape(2.dp)
-                )
-        )
-    }
-}
-
 /** Brand header row: launcher mark + title/subtitle + optional trailing. */
 @Composable
 fun BrandHeader(
