@@ -28,6 +28,35 @@ function initialTheme(): UiTheme {
   }
 }
 
+export type UiZoom = 100 | 125 | 150
+
+export type UiMotion = 'system' | 'reduce' | 'full'
+
+export type ScanDiff = {
+  added: number
+  resolved: number
+  unchanged: number
+  serial: string
+}
+
+function initialZoom(): UiZoom {
+  try {
+    const raw = Number(window.localStorage.getItem('vscanner-zoom'))
+    return raw === 125 || raw === 150 ? raw : 100
+  } catch {
+    return 100
+  }
+}
+
+function initialMotion(): UiMotion {
+  try {
+    const raw = window.localStorage.getItem('vscanner-motion')
+    return raw === 'reduce' || raw === 'full' ? raw : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
 type JobProgress = {
   current: number
   total: number | null
@@ -53,8 +82,17 @@ type AppState = {
   hardware: HardwareSnapshot | null
   snapshots: unknown[]
   theme: UiTheme
+  zoom: UiZoom
+  motion: UiMotion
+  deviceSearch: string
+  scanSearch: string
+  lastScanDiff: ScanDiff | null
 
   setTheme: (theme: UiTheme) => void
+  setZoom: (zoom: UiZoom) => void
+  setMotion: (motion: UiMotion) => void
+  setDeviceSearch: (value: string) => void
+  setScanSearch: (value: string) => void
 
   setBackendStatus: (status: BackendStatus) => void
   setConfig: (config: ConfigSnapshot | null) => void
@@ -70,6 +108,14 @@ type AppState = {
 }
 
 const MAX_LOGS = 500
+
+function bundleSerial(bundle: ScanBundle): string | null {
+  const run = bundle.summary.run as {
+    request?: { config?: { device_serial?: unknown } }
+  }
+  const value = run?.request?.config?.device_serial
+  return typeof value === 'string' && value ? value : null
+}
 
 export const useAppStore = create<AppState>((set, get) => ({
   backendStatus: null,
@@ -89,6 +135,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   hardware: null,
   snapshots: [],
   theme: initialTheme(),
+  zoom: initialZoom(),
+  motion: initialMotion(),
+  deviceSearch: '',
+  scanSearch: '',
+  lastScanDiff: null,
 
   setTheme: (theme) => {
     try {
@@ -98,6 +149,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ theme })
   },
+  setZoom: (zoom) => {
+    try {
+      window.localStorage.setItem('vscanner-zoom', String(zoom))
+    } catch {
+      // best-effort persistence, same as theme
+    }
+    set({ zoom })
+  },
+  setMotion: (motion) => {
+    try {
+      window.localStorage.setItem('vscanner-motion', motion)
+    } catch {
+      // best-effort persistence, same as theme
+    }
+    set({ motion })
+  },
+  setDeviceSearch: (deviceSearch) => set({ deviceSearch }),
+  setScanSearch: (scanSearch) => set({ scanSearch }),
   setBackendStatus: (backendStatus) => set({ backendStatus }),
   setConfig: (config) => set({ config }),
   setDevices: (devices) =>
@@ -187,8 +256,26 @@ export const useAppStore = create<AppState>((set, get) => ({
       patch.inventory = result as AppInfo[]
     } else if (result && typeof result === 'object'
       && 'summary' in result && 'apps' in result) {
-      patch.lastBundle = result as ScanBundle
+      const bundle = result as ScanBundle
+      patch.lastBundle = bundle
       patch.lastScanStatus = outcome
+      // In-session diff vs the previous bundle on the same device:
+      // stable finding ids make added/resolved exact, never estimated.
+      const prev = get().lastBundle
+      const serial = bundleSerial(bundle)
+      const prevSerial = prev ? bundleSerial(prev) : null
+      if (prev && serial && prevSerial === serial) {
+        const prevIds = new Set(prev.apps.flatMap((a) => a.findings.map((f) => f.id)))
+        const curIds = new Set(bundle.apps.flatMap((a) => a.findings.map((f) => f.id)))
+        patch.lastScanDiff = {
+          added: [...curIds].filter((id) => !prevIds.has(id)).length,
+          resolved: [...prevIds].filter((id) => !curIds.has(id)).length,
+          unchanged: [...curIds].filter((id) => prevIds.has(id)).length,
+          serial,
+        }
+      } else {
+        patch.lastScanDiff = null
+      }
     }
     set(patch)
     if (event.kind === 'full_device_scan' || event.kind === 'single_app_scan') {

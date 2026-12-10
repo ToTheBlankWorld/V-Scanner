@@ -10,7 +10,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import brandIconUrl from '../assets/vscanner-icon.png'
@@ -43,17 +43,41 @@ import { useAppStore } from '@renderer/lib/store'
 import type { ConfigSnapshot, DeviceRow } from '@renderer/lib/types'
 import { cn } from '@renderer/lib/utils'
 
-import { DashboardScreen } from '@renderer/screens/dashboard'
-import { DemoScreen } from '@renderer/screens/demo'
-import { DevicesScreen } from '@renderer/screens/devices'
-import { DoctorScreen } from '@renderer/screens/doctor'
-import { ForensicsScreen } from '@renderer/screens/forensics'
-import { HelpScreen } from '@renderer/screens/help'
-import { MirroringScreen } from '@renderer/screens/mirroring'
-import { MonitoringScreen } from '@renderer/screens/monitoring'
-import { ReportsScreen } from '@renderer/screens/reports'
-import { ScanScreen } from '@renderer/screens/scan'
-import { SettingsScreen } from '@renderer/screens/settings'
+// Lazy per-screen chunks: startup loads only the dashboard shell;
+// each section's code arrives on first navigation (Suspense fallback).
+const DashboardScreen = lazy(() =>
+  import('@renderer/screens/dashboard').then((m) => ({ default: m.DashboardScreen })),
+)
+const DevicesScreen = lazy(() =>
+  import('@renderer/screens/devices').then((m) => ({ default: m.DevicesScreen })),
+)
+const ScanScreen = lazy(() =>
+  import('@renderer/screens/scan').then((m) => ({ default: m.ScanScreen })),
+)
+const ReportsScreen = lazy(() =>
+  import('@renderer/screens/reports').then((m) => ({ default: m.ReportsScreen })),
+)
+const MonitoringScreen = lazy(() =>
+  import('@renderer/screens/monitoring').then((m) => ({ default: m.MonitoringScreen })),
+)
+const ForensicsScreen = lazy(() =>
+  import('@renderer/screens/forensics').then((m) => ({ default: m.ForensicsScreen })),
+)
+const MirroringScreen = lazy(() =>
+  import('@renderer/screens/mirroring').then((m) => ({ default: m.MirroringScreen })),
+)
+const DemoScreen = lazy(() =>
+  import('@renderer/screens/demo').then((m) => ({ default: m.DemoScreen })),
+)
+const DoctorScreen = lazy(() =>
+  import('@renderer/screens/doctor').then((m) => ({ default: m.DoctorScreen })),
+)
+const SettingsScreen = lazy(() =>
+  import('@renderer/screens/settings').then((m) => ({ default: m.SettingsScreen })),
+)
+const HelpScreen = lazy(() =>
+  import('@renderer/screens/help').then((m) => ({ default: m.HelpScreen })),
+)
 
 const SCREENS: Record<SectionId, () => React.JSX.Element> = {
   dashboard: () => <DashboardScreen />,
@@ -153,6 +177,8 @@ export function AppShell() {
   const selectedSerial = useAppStore((state) => state.selectedSerial)
   const theme = useAppStore((state) => state.theme)
   const setTheme = useAppStore((state) => state.setTheme)
+  const zoom = useAppStore((state) => state.zoom)
+  const motion = useAppStore((state) => state.motion)
   const setConfig = useAppStore((state) => state.setConfig)
   const setDevices = useAppStore((state) => state.setDevices)
   const selectSerial = useAppStore((state) => state.selectSerial)
@@ -176,6 +202,14 @@ export function AppShell() {
     const timer = window.setTimeout(() => root.classList.remove('theme-anim'), 450)
     return () => window.clearTimeout(timer)
   }, [theme])
+
+  useEffect(() => {
+    document.documentElement.style.zoom = String(zoom / 100)
+  }, [zoom])
+
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion
+  }, [motion])
 
   /* Sliding selection pill behind the active nav item. */
   useEffect(() => {
@@ -518,7 +552,16 @@ export function AppShell() {
           <main className="relative min-h-0 flex-1 overflow-y-auto">
             <div className="workbench-grid pointer-events-none absolute inset-0" aria-hidden />
             <div key={active} className="screen-in relative mx-auto w-full max-w-[1440px] p-6 lg:p-7">
-              {SCREENS[active]()}
+              <Suspense
+                fallback={
+                  <div className="flex h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
+                    <Spinner className="size-4" />
+                    Loading…
+                  </div>
+                }
+              >
+                {SCREENS[active]()}
+              </Suspense>
             </div>
           </main>
         </div>

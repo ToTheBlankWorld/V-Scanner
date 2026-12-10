@@ -14,12 +14,16 @@ Usage:
 """
 
 import re
+import contextlib
+import shutil
 import sys
 import subprocess
 import json
 import os
 import click
 from datetime import datetime
+from dataclasses import asdict
+from pathlib import Path
 from typing import List, Dict, Optional, Tuple
 from rich.console import Console
 from rich.table import Table
@@ -57,13 +61,40 @@ class _EngineResult:
         self.returncode = returncode
 
 
+def _default_adb_cmd() -> str:
+    """Resolve the adb executable for standalone scanner.py runs.
+
+    Order: PATH ``adb`` (existing behaviour, kept byte-identical for
+    monkeypatched tests) → the engine config's saved path
+    (``%LOCALAPPDATA%\\vscanner\\config\\config.json`` — the same SDK
+    platform-tools path the desktop/TUI use, directory-shaped values
+    resolved) → literal ``"adb"`` fallback."""
+    if shutil.which("adb"):
+        return "adb"
+    try:
+        from vscanner.core.paths import config_dir
+
+        cfg_path = config_dir() / "config.json"
+        if cfg_path.is_file():
+            saved = json.loads(cfg_path.read_text(encoding="utf-8")).get("adb_path")
+            if saved:
+                candidate = Path(saved)
+                if candidate.is_dir():
+                    candidate = candidate / ("adb.exe" if os.name == "nt" else "adb")
+                if candidate.is_file():
+                    return str(candidate)
+    except Exception:
+        pass
+    return "adb"
+
+
 class ADBInterface:
     """Interface for Android Debug Bridge (ADB) commands."""
 
     def __init__(self, device: str = None, adb_path: str = None):
         self.device = device
-        # Use provided adb_path or default to "adb" (assumes it's in PATH)
-        adb_cmd = adb_path if adb_path else "adb"
+        # Use provided adb_path, else PATH, else the engine-configured SDK path.
+        adb_cmd = adb_path if adb_path else _default_adb_cmd()
         self.adb_cmd = [adb_cmd]
         if device:
             self.adb_cmd.extend(["-s", device])
@@ -1486,8 +1517,9 @@ def cli(ctx, device):
 
 @cli.command('list-apps')
 @click.option('--system', '-s', is_flag=True, help='Include system apps')
+@click.option('--json', 'json_output', is_flag=True, help='Output JSON instead of a table')
 @click.pass_context
-def list_apps(ctx, system):
+def list_apps(ctx, system, json_output):
     """List all installed apps on the device."""
     adb = ADBInterface(ctx.obj.get('device'))
     
@@ -1495,9 +1527,16 @@ def list_apps(ctx, system):
         console.print("[red]Error: No Android device connected. Please connect via USB and enable debugging.[/red]")
         sys.exit(1)
     
-    console.print("\n[bold #C9962E]📱 Fetching installed apps...[/bold #C9962E]\n")
-    
     packages = adb.list_packages(system)
+
+    if json_output:
+        click.echo(json.dumps(
+            [{"package_name": p, "app_name": adb.get_app_label(p)} for p in packages],
+            indent=2,
+        ))
+        return
+
+    console.print("\n[bold #C9962E]📱 Fetching installed apps...[/bold #C9962E]\n")
     
     table = Table(title="Installed Applications", box=box.ROUNDED)
     table.add_column("#", style="dim", width=4)
@@ -1515,8 +1554,9 @@ def list_apps(ctx, system):
 @cli.command('analyze')
 @click.argument('package')
 @click.option('--deep', '-d', is_flag=True, help='Perform deep APK analysis')
+@click.option('--json', 'json_output', is_flag=True, help='Output the report as JSON')
 @click.pass_context
-def analyze_app(ctx, package, deep):
+def analyze_app(ctx, package, deep, json_output):
     """Analyze a specific app for security issues."""
     adb = ADBInterface(ctx.obj.get('device'))
     
@@ -1524,15 +1564,26 @@ def analyze_app(ctx, package, deep):
         console.print("[red]Error: No Android device connected.[/red]")
         sys.exit(1)
     
-    console.print(f"\n[bold #C9962E]🔍 Analyzing {package}...[/bold #C9962E]\n")
+    if not json_output:
+        console.print(f"\n[bold #C9962E]🔍 Analyzing {package}...[/bold #C9962E]\n")
     
     scanner = VulnerabilityScanner(adb)
-    report = scanner.scan_app(package, deep)
+    if json_output:
+        # Legacy scan progress goes to stdout via print()/Rich; keep the
+        # machine-readable JSON clean by diverting chatter to stderr.
+        with contextlib.redirect_stdout(sys.stderr):
+            report = scanner.scan_app(package, deep)
+    else:
+        report = scanner.scan_app(package, deep)
     
     if not report:
         console.print(f"[red]Could not analyze {package}. Is it installed?[/red]")
         sys.exit(1)
     
+    if json_output:
+        click.echo(json.dumps(asdict(report), default=str, indent=2))
+        return
+
     # Display results
     _display_app_report(report)
 
@@ -1604,8 +1655,11 @@ def force_stop_cmd(ctx, package):
               type=click.Choice(['console', 'html', 'json', 'text', 'all']),
               default='console', help='Output format')
 @click.option('--output', '-o', help='Output directory for reports')
+@click.option('--json', 'json_output', is_flag=True, help='Print the full report as JSON')
+@click.option('--fail-on', type=click.Choice(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO']),
+              default=None, help='Exit 2 when any app risk is at/above this level')
 @click.pass_context
-def scan(ctx, system, deep, output_format, output):
+def scan(ctx, system, deep, output_format, output, json_output, fail_on):
     """Scan all installed apps for security vulnerabilities."""
     adb = ADBInterface(ctx.obj.get('device'))
     
@@ -1622,52 +1676,76 @@ def scan(ctx, system, deep, output_format, output):
         ))
         sys.exit(1)
     
-    # Display device info
+    # Display device info (suppressed for --json so stdout stays parseable)
     device_info = adb.get_device_info()
-    console.print(Panel(
-        f"[bold]Device:[/bold] {device_info.get('manufacturer', 'Unknown')} {device_info.get('model', 'Unknown')}\n"
-        f"[bold]Android:[/bold] {device_info.get('android_version', 'Unknown')} (SDK {device_info.get('sdk_version', 'Unknown')})\n"
-        f"[bold]Security Patch:[/bold] {device_info.get('security_patch', 'Unknown')}",
-        title="📱 Connected Device",
-        border_style="#C9962E"
-    ))
+    if not json_output:
+        console.print(Panel(
+            f"[bold]Device:[/bold] {device_info.get('manufacturer', 'Unknown')} {device_info.get('model', 'Unknown')}\n"
+            f"[bold]Android:[/bold] {device_info.get('android_version', 'Unknown')} (SDK {device_info.get('sdk_version', 'Unknown')})\n"
+            f"[bold]Security Patch:[/bold] {device_info.get('security_patch', 'Unknown')}",
+            title="📱 Connected Device",
+            border_style="#C9962E"
+        ))
     
     scanner = VulnerabilityScanner(adb, system)
     
-    console.print("\n[bold #C9962E]🔒 Starting Security Scan...[/bold #C9962E]")
-    if deep:
-        console.print("[yellow]Deep scan enabled - this may take longer[/yellow]")
+    if not json_output:
+        console.print("\n[bold #C9962E]🔒 Starting Security Scan...[/bold #C9962E]")
+        if deep:
+            console.print("[yellow]Deep scan enabled - this may take longer[/yellow]")
     
-    results = scanner.scan_all_apps(deep)
-    full_report = scanner.get_full_report()
-    
-    # Display summary
-    _display_scan_summary(full_report)
+    if json_output:
+        with contextlib.redirect_stdout(sys.stderr):
+            results = scanner.scan_all_apps(deep)
+            full_report = scanner.get_full_report()
+        click.echo(json.dumps(asdict(full_report), default=str, indent=2))
+    else:
+        results = scanner.scan_all_apps(deep)
+        full_report = scanner.get_full_report()
+        # Display summary
+        _display_scan_summary(full_report)
     
     # Generate reports if requested
     if output_format != 'console':
         output_dir = output or "reports"
         generator = ReportGenerator(output_dir)
         
-        console.print(f"\n[bold #C9962E]📄 Generating reports...[/bold #C9962E]")
+        if not json_output:
+            console.print(f"\n[bold #C9962E]📄 Generating reports...[/bold #C9962E]")
         
         if output_format == 'all':
             files = generator.generate_all(full_report)
             for fmt, path in files.items():
-                console.print(f"  ✓ {fmt.upper()}: {path}")
+                if not json_output:
+                    console.print(f"  ✓ {fmt.upper()}: {path}")
         elif output_format == 'html':
             path = generator.generate_html(full_report)
-            console.print(f"  ✓ HTML: {path}")
+            if not json_output:
+                console.print(f"  ✓ HTML: {path}")
         elif output_format == 'json':
             path = generator.generate_json(full_report)
-            console.print(f"  ✓ JSON: {path}")
+            if not json_output:
+                console.print(f"  ✓ JSON: {path}")
         elif output_format == 'text':
             path = generator.generate_text(full_report)
-            console.print(f"  ✓ Text: {path}")
+            if not json_output:
+                console.print(f"  ✓ Text: {path}")
     
     # Show high-risk apps
-    if output_format == 'console':
+    if output_format == 'console' and not json_output:
         _display_high_risk_apps(full_report)
+
+    if fail_on:
+        order = {"INFO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}
+        threshold = order[fail_on]
+        def _rank(app) -> int:
+            lvl = getattr(app.risk_level, "value", app.risk_level)
+            return order.get(str(lvl).upper().split(".")[-1], 0)
+        if any(_rank(app) >= threshold for app in full_report.apps):
+            Console(stderr=True).print(
+                f"[#E06C5B]✗ Fail-on {fail_on} triggered by scanned apps[/#E06C5B]"
+            )
+            sys.exit(2)
 
 
 @cli.command('doctor')
@@ -1723,8 +1801,14 @@ def doctor_cmd():
 
 
 @cli.command('tools')
-def tools_cmd():
-    """Show ADB/scrcpy provisioning status (app tools directory)."""
+@click.argument('tool', required=False, type=click.Choice(['adb', 'scrcpy']))
+@click.option('--provision', is_flag=True, help='Download/provision the named tool first')
+def tools_cmd(tool, provision):
+    """Show ADB/scrcpy provisioning status (app tools directory).
+
+    With a TOOL argument, show only that tool; with --provision, download
+    and install it first (explicit user action — the only network the
+    CLI ever triggers)."""
     try:
         from vscanner.core.models import ToolId
         from vscanner.core.paths import tools_dir
@@ -1732,10 +1816,32 @@ def tools_cmd():
         from vscanner.services.tools.provisioning import ToolProvisioningService
 
         service = ToolProvisioningService(tools_dir(), manifest=DEFAULT_MANIFEST)
-        rows = [(tool, service.tool_status(tool)) for tool in (ToolId.ADB, ToolId.SCRCPY)]
     except Exception as exc:
         console.print(f"[red]Tool status failed: {exc}[/red]")
         sys.exit(1)
+
+    if provision:
+        if not tool:
+            console.print("[red]--provision needs a tool: adb or scrcpy[/red]")
+            sys.exit(2)
+        try:
+            with console.status(f"Provisioning {tool} (download + verify)…"):
+                status = service.provision_tool(ToolId(tool))
+        except Exception as exc:
+            console.print(f"[red]Provisioning {tool} failed: {exc}[/red]")
+            sys.exit(1)
+        console.print(Panel(
+            f"[bold]Tool:[/bold] {tool}\n"
+            f"[bold]State:[/bold] {status.state.value}\n"
+            f"[bold]Version:[/bold] {status.version or 'unknown'}\n"
+            f"[bold]Path:[/bold] {status.path or '—'}",
+            title="[bold #C9962E]Provisioned[/bold #C9962E]",
+            border_style="#C9962E", box=box.ROUNDED,
+        ))
+        return
+
+    wanted = [ToolId(tool)] if tool else [ToolId.ADB, ToolId.SCRCPY]
+    rows = [(t, service.tool_status(t)) for t in wanted]
 
     table = Table(title="Provisioned tools", box=box.ROUNDED)
     table.add_column("Tool", style="#E8E2D5")
@@ -1984,9 +2090,10 @@ def _display_high_risk_apps(report: FullScanReport):
 
 
 if __name__ == "__main__":
-    console.print(Panel(
-        "[bold #C9962E]V Scanner[/bold #C9962E] - Mobile App Vulnerability Scanner\n"
-        "[dim]Scan Android apps for security vulnerabilities[/dim]",
-        box=box.DOUBLE
-    ))
+    if '--json' not in sys.argv:
+        console.print(Panel(
+            "[bold #C9962E]V Scanner[/bold #C9962E] - Mobile App Vulnerability Scanner\n"
+            "[dim]Scan Android apps for security vulnerabilities[/dim]",
+            box=box.DOUBLE
+        ))
     cli()

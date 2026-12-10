@@ -1,4 +1,4 @@
-import { CheckCircle2, FolderOpen, Save, ShieldQuestion } from 'lucide-react'
+import { CheckCircle2, FolderOpen, Radar, Save, ShieldQuestion } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -11,6 +11,10 @@ import {
 } from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
 import { Spinner } from '@renderer/components/ui/spinner'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@renderer/components/ui/toggle-group'
 import { Separator } from '@renderer/components/ui/separator'
 import { invoke, errorMessage } from '@renderer/lib/api'
 import { useAppStore } from '@renderer/lib/store'
@@ -19,6 +23,10 @@ import type { ConfigSnapshot } from '@renderer/lib/types'
 export function SettingsScreen() {
   const config = useAppStore((state) => state.config)
   const setConfig = useAppStore((state) => state.setConfig)
+  const zoom = useAppStore((state) => state.zoom)
+  const setZoom = useAppStore((state) => state.setZoom)
+  const motion = useAppStore((state) => state.motion)
+  const setMotion = useAppStore((state) => state.setMotion)
 
   const [path, setPath] = useState(config?.adb_path ?? '')
   const [valid, setValid] = useState<boolean | null>(null)
@@ -49,6 +57,34 @@ export function SettingsScreen() {
       setValid(result.valid)
     } catch (caught) {
       setValid(null)
+      setError(errorMessage(caught))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function detect() {
+    setBusy('detect')
+    setError(null)
+    try {
+      const result = await invoke<{
+        candidates: { path: string; source: string; valid: boolean }[]
+      }>('config.detect_adb')
+      const first = result.candidates.find((c) => c.valid) ?? result.candidates[0]
+      if (!first) {
+        setValid(false)
+        setError(
+          'No ADB found in the usual SDK locations, PATH, or app tools. ' +
+            'Install Android platform-tools, then Detect again or type the path.',
+        )
+        return
+      }
+      setPath(first.path)
+      setValid(first.valid)
+      toast.success(first.valid ? 'ADB detected' : 'ADB candidate found (not validated)', {
+        description: `${first.path} · ${first.source}`,
+      })
+    } catch (caught) {
       setError(errorMessage(caught))
     } finally {
       setBusy(null)
@@ -94,6 +130,18 @@ export function SettingsScreen() {
                   setValid(null)
                 }}
               />
+              <Button
+                variant="outline"
+                onClick={() => void detect()}
+                disabled={busy !== null}
+              >
+                {busy === 'detect' ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <Radar className="size-4" />
+                )}
+                Detect
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => void validate()}
@@ -145,6 +193,48 @@ export function SettingsScreen() {
           <KeyValue label="ADB path" value={config?.adb_path ?? 'not set'} />
           <KeyValue label="Schema" value={config ? `v${config.schema_version}` : 'unknown'} />
           <KeyValue label="State" value={config?.has_path ? 'configured' : 'first run'} />
+        </SectionCard>
+
+        <SectionCard title="Appearance" description="Display preferences, saved locally">
+          <div className="space-y-4">
+            <Field>
+              <FieldLabel>Interface zoom</FieldLabel>
+              <ToggleGroup
+                type="single"
+                value={String(zoom)}
+                onValueChange={(value) => {
+                  if (value) setZoom(Number(value) as 100 | 125 | 150)
+                }}
+                aria-label="Interface zoom"
+              >
+                {[100, 125, 150].map((value) => (
+                  <ToggleGroupItem key={value} value={String(value)}>
+                    {value}%
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <FieldDescription>Scales the whole workspace text and spacing.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>Motion</FieldLabel>
+              <ToggleGroup
+                type="single"
+                value={motion}
+                onValueChange={(value) => {
+                  if (value) setMotion(value as 'system' | 'reduce' | 'full')
+                }}
+                aria-label="Motion preference"
+              >
+                <ToggleGroupItem value="system">System</ToggleGroupItem>
+                <ToggleGroupItem value="reduce">Reduced</ToggleGroupItem>
+                <ToggleGroupItem value="full">Full</ToggleGroupItem>
+              </ToggleGroup>
+              <FieldDescription>
+                Full keeps every animation; Reduced stills entrances and
+                pulses; System follows your OS setting.
+              </FieldDescription>
+            </Field>
+          </div>
         </SectionCard>
 
         <SectionCard title="Application" description="Build facts">

@@ -57,7 +57,8 @@ export function DevicesScreen() {
 
   const [profile, setProfile] = useState<DeviceProfile | null>(null)
   const [includeSystem, setIncludeSystem] = useState(false)
-  const [search, setSearch] = useState('')
+  const search = useAppStore((state) => state.deviceSearch)
+  const setSearch = useAppStore((state) => state.setDeviceSearch)
   const [page, setPage] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -194,7 +195,7 @@ export function DevicesScreen() {
             <p className="text-xs text-muted-foreground">Reading device properties…</p>
           ) : profile ? (
             <div>
-              <KeyValue label="Model" value={profile.model ?? 'unknown'} />
+              <KeyValue label="Model" value={profile.is_emulator ? `${profile.model ?? 'unknown'} · emulator` : (profile.model ?? 'unknown')} />
               <KeyValue label="Manufacturer" value={profile.mfr ?? 'unknown'} />
               <KeyValue label="Android" value={profile.android ?? 'unknown'} />
               <KeyValue label="SDK" value={profile.sdk_int ?? 'unknown'} />

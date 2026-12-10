@@ -114,6 +114,7 @@ class BridgeSession:
             "config.get": self._config_get,
             "config.save": self._config_save,
             "config.validate_adb": self._config_validate_adb,
+            "config.detect_adb": self._config_detect_adb,
             "devices.list": self._devices_list,
             "device.profile": self._device_profile,
             "device.full_profile": self._device_full_profile,
@@ -325,6 +326,11 @@ class BridgeSession:
             raise InputValidationError(
                 "path must be a non-empty string", {"field": "path"})
         return {"path": raw.strip(), "valid": check_adb_valid(raw.strip())}
+
+    def _config_detect_adb(self, params: dict) -> dict:
+        from vscanner.services.adb.executable import detect_adb_candidates
+
+        return {"candidates": detect_adb_candidates()}
 
     # ------------------------------------------------------------------ #
     # methods: devices & profiles

@@ -129,7 +129,7 @@ class TestSdkRisk:
         assert "deprecated and has known vulnerabilities" in recs
 
     def test_unknown_target_sdk_defaults_to_medium(self):
-        result = get_sdk_risk(35, 33)
+        result = get_sdk_risk(99, 33)
         assert result["target_info"]["status"] == "Unknown"
         assert result["target_info"]["risk"] is RiskLevel.MEDIUM
 
@@ -139,8 +139,8 @@ class TestSdkRisk:
         assert result["min_info"]["risk"] is RiskLevel.HIGH
 
     def test_unknown_min_sdk_medium_when_at_or_above_26(self):
-        # 35 is genuinely unknown and >= 26 → MEDIUM fallback (27 is a known KB entry)
-        result = get_sdk_risk(34, 35)
+        # 99 is genuinely unknown and >= 26 → MEDIUM fallback
+        result = get_sdk_risk(34, 99)
         assert result["min_info"]["risk"] is RiskLevel.MEDIUM
 
     def test_structure_stability(self):

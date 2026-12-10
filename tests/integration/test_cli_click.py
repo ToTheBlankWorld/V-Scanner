@@ -89,7 +89,11 @@ class TestNoDeviceBehavior:
 
         monkeypatch.setattr(scanner.subprocess, "run", fake_run)
         scanner.ADBInterface(device="SERIAL")._run_cmd(["devices"])
-        assert captured[0] == ["adb", "-s", "SERIAL", "devices"]
+        # argv[0] is "adb" when on PATH, else the engine-configured SDK
+        # path (standalone scanner.py resolution); the -s threading is
+        # the contract under test either way.
+        assert captured[0][0].endswith("adb") or captured[0][0].endswith("adb.exe")
+        assert captured[0][1:] == ["-s", "SERIAL", "devices"]
 
 
 class TestDestructiveCommandsStayGated:

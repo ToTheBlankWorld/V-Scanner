@@ -97,6 +97,7 @@ export type DeviceProfile = {
   mac?: string | null
   root_status?: string
   root_evidence?: string[]
+  is_emulator?: boolean
 }
 
 export type ConfigSnapshot = {

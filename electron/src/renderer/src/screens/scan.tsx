@@ -57,13 +57,15 @@ export function ScanScreen() {
   const terminal = useAppStore((state) => state.terminal)
   const lastBundle = useAppStore((state) => state.lastBundle)
   const lastScanStatus = useAppStore((state) => state.lastScanStatus)
+  const lastScanDiff = useAppStore((state) => state.lastScanDiff)
   const inventory = useAppStore((state) => state.inventory)
 
   const [includeSystem, setIncludeSystem] = useState(false)
   const [deep, setDeep] = useState(false)
   const [packageName, setPackageName] = useState('')
   const [severityFilter, setSeverityFilter] = useState('ALL')
-  const [search, setSearch] = useState('')
+  const search = useAppStore((state) => state.scanSearch)
+  const setSearch = useAppStore((state) => state.setScanSearch)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -226,6 +228,18 @@ export function ScanScreen() {
           </div>
         ) : null}
       </SectionCard>
+
+      {lastScanDiff ? (
+        <div className="rounded-xl border border-primary/30 bg-primary/[0.07] px-4 py-3 text-xs">
+          <span className="font-medium text-primary">
+            Since previous scan on {lastScanDiff.serial}:
+          </span>{' '}
+          <span className="tnum">
+            +{lastScanDiff.added} new · {lastScanDiff.resolved} resolved ·{' '}
+            {lastScanDiff.unchanged} unchanged
+          </span>
+        </div>
+      ) : null}
 
       {lastBundle ? (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

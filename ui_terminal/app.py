@@ -27,7 +27,9 @@ device state (mission §9; safe for scripts and CI).
 
 from __future__ import annotations
 
+import json
 import sys
+from pathlib import Path
 from typing import Optional
 
 from textual.app import get_system_commands_provider, App
@@ -169,6 +171,7 @@ class VScannerApp(App):
         self,
         config_service: Optional[ConfigService] = None,
         backend: Optional[DeviceBackend] = None,
+        state_path: Optional[Path] = None,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -179,6 +182,9 @@ class VScannerApp(App):
             config_service = ConfigService(config_dir() / "config.json")
         self._config_service = config_service
         self._backend = backend or WorkspaceBackend(config_service)
+        self._state_path = state_path
+        """Optional ui-state file (last visited section); production
+        launches pass one, tests default to in-memory behaviour."""
         self._screen_cache: dict = {}
         self.last_doctor_summary: Optional[str] = None
         """Honest doctor summary the dashboard can quote; None = not run."""
@@ -207,12 +213,35 @@ class VScannerApp(App):
         # Startup pushes the dashboard onto Textual's internal default
         # screen; after this, every stack entry carries a result callback,
         # so switch_screen (the only navigation primitive we use) is always
-        # valid and can never grow the stack beyond two entries.
-        self.push_screen(self._cached_screen("dashboard"))
+        # valid and can never grow the stack beyond two entries. When a
+        # state path was injected, restore the last visited section.
+        self.push_screen(self._cached_screen(self._restored_section()))
         # One job-event pump for the whole app (Stage 06): events from the
         # engine reach the CURRENT screen only, so an unmounted workspace
         # never accumulates subscriptions.
         self._backend.start_pump(self._dispatch_job_event)
+
+    def _restored_section(self) -> str:
+        if self._state_path is None:
+            return "dashboard"
+        try:
+            saved = json.loads(self._state_path.read_text(encoding="utf-8"))
+            section_id = saved.get("section")
+            if isinstance(section_id, str) and reg.get_section(section_id) is not None:
+                return section_id
+        except Exception:
+            pass
+        return "dashboard"
+
+    def _save_section(self, section_id: str) -> None:
+        if self._state_path is None:
+            return
+        try:
+            self._state_path.write_text(
+                json.dumps({"section": section_id}), encoding="utf-8"
+            )
+        except Exception:
+            pass
 
     def _dispatch_job_event(self, event) -> None:
         """Loop-thread fan-out: only the visible screen listens (gathered
@@ -259,6 +288,7 @@ class VScannerApp(App):
             )
             return
         self.switch_screen(self._cached_screen(section_id))
+        self._save_section(section_id)
 
     def action_goto(self, section_id: str) -> None:
         """Binding target for direct navigation keys."""
@@ -297,7 +327,7 @@ def main(argv: Optional[list] = None) -> int:
                 "python cli/main.py",
             )
             return 0
-        app = VScannerApp()
+        app = VScannerApp(state_path=config_dir() / "tui-state.json")
         app.run()
         return 0
     except Exception as exc:  # concise, typed, no traceback, no secrets

@@ -77,6 +77,8 @@ Windows computer** — or on-device with the companion app:
 Get-FileHash .\V-Scanner-3.0.0-alpha.0-Setup.exe -Algorithm SHA256
 ```
 
+Previous alpha (PySide6 desktop build): [v3.0.0a0](https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/v3.0.0a0).
+
 > [!WARNING]
 > Alphas are **unsigned** — SmartScreen will warn. The full install/verify guide is in
 > [`docs/vscanner-3/WINDOWS_INSTALLATION.md`](docs/vscanner-3/WINDOWS_INSTALLATION.md).
@@ -230,7 +232,8 @@ No telemetry, no account, no registration. Forensic case files are evidence — 
 
 ## 📄 License
 
-MIT — see [`LICENSE`](LICENSE). Copyright © 2026 ToTheBlankWorld.
+V-Scanner 3.0 is **MIT licensed** — see [`LICENSE`](LICENSE) for the full
+MIT terms. Copyright © 2026 ToTheBlankWorld.
 
 ## 🐛 Reporting problems
 

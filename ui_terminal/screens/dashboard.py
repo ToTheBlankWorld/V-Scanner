@@ -229,6 +229,18 @@ class DashboardScreen(ShellScreen):
         try:
             history = self.app.backend.history_recent()  # type: ignore[attr-defined]
             history_text = f"history: {len(history)} record(s)"
+            if len(history) >= 2:
+                recent = list(history)[-12:]
+                values = [entry.findings_total for entry in recent]
+                lo, hi = min(values), max(values)
+                blocks = "▁▂▃▄▅▆▇█"
+                spark = "".join(
+                    blocks[0] if hi == lo else blocks[
+                        round((v - lo) / (hi - lo) * (len(blocks) - 1))
+                    ]
+                    for v in values
+                )
+                history_text += f" · findings trend {spark}"
         except Exception:
             history_text = "history: unknown"
         last_text = f"{last_text} · {history_text}"

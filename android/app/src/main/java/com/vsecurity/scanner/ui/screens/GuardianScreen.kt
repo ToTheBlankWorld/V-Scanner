@@ -417,6 +417,23 @@ fun SensorAccessBadge(icon: ImageVector, label: String, count: Int) {
 }
 
 @Composable
+private fun TrendBar(value: Int, color: Color) {
+    val targetHeight = ((value.coerceAtMost(50) / 50f) * 100).dp.coerceAtLeast(3.dp)
+    val animatedHeight by animateDpAsState(
+        targetValue = targetHeight,
+        animationSpec = tween(700),
+        label = "trendBar"
+    )
+    Box(
+        modifier = Modifier
+            .width(10.dp)
+            .height(animatedHeight)
+            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+            .background(if (value > 0) color else color.copy(alpha = 0.25f))
+    )
+}
+
+@Composable
 fun UsageTrendsCard(dailySummaries: List<com.vsecurity.scanner.data.model.DailySensorSummary>) {
     Card(
         modifier = Modifier
@@ -453,30 +470,20 @@ fun UsageTrendsCard(dailySummaries: List<com.vsecurity.scanner.data.model.DailyS
                     verticalAlignment = Alignment.Bottom
                 ) {
                     dailySummaries.takeLast(7).forEach { summary ->
-                        val maxValue = maxOf(
-                            summary.totalCameraAccesses,
-                            summary.totalMicrophoneAccesses,
-                            summary.totalLocationAccesses,
-                            1
-                        )
-                        val targetHeight = (maxValue.coerceAtMost(50) / 50f * 100).dp
-                            .coerceAtLeast(4.dp)
-                        val animatedHeight by animateDpAsState(
-                            targetValue = targetHeight,
-                            animationSpec = tween(700),
-                            label = "trendBar"
-                        )
-
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(24.dp)
-                                    .height(animatedHeight)
-                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                TrendBar(
+                                    summary.totalCameraAccesses,
+                                    MaterialTheme.colorScheme.primary
+                                )
+                                TrendBar(summary.totalMicrophoneAccesses, SecurityGreen)
+                                TrendBar(summary.totalLocationAccesses, WarningOrange)
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = summary.date.takeLast(2),

@@ -376,7 +376,7 @@ fun SettingsActionItem(
         IconButton(onClick = { showConfirmDialog = true }) {
             Icon(
                 imageVector = Icons.Default.ChevronRight,
-                contentDescription = null
+                contentDescription = "Open confirmation"
             )
         }
     }
