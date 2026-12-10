@@ -77,7 +77,7 @@ export function Nav() {
         <div className="masthead-tail">
           <span className="chip chip-status">
             <span className="status-dot" aria-hidden="true" />
-            <span>3.0.0a0 · ALPHA</span>
+            <span>3.0.0a5 · ALPHA</span>
           </span>
           <button
             type="button"

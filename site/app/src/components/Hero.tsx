@@ -110,7 +110,7 @@ export function Hero() {
           </p>
 
           <ul className="chip-row" aria-label="Status">
-            <li className="chip">3.0.0a0 · alpha pre-release</li>
+            <li className="chip">3.0.0a5 · alpha pre-release</li>
             <li className="chip">Local-only · no telemetry</li>
             <li className="chip chip-quiet">Unsigned · verify the hash</li>
           </ul>
@@ -131,7 +131,7 @@ export function Hero() {
           </div>
 
           <p className="hero-note">
-            Windows installer plus the legacy Android companion APK. The Windows build is unsigned;
+            Windows installer plus the redesigned Android companion APK. The Windows build is unsigned;
             verify the SHA-256 before running it. No account, no cloud, no background service on the
             phone from the 3.0 app.
           </p>
@@ -141,7 +141,7 @@ export function Hero() {
           <div className="stamp" aria-hidden="true">
             <span>ALPHA</span>
             <span>PRE-RELEASE</span>
-            <span className="stamp-sub">3.0.0a0</span>
+            <span className="stamp-sub">v3.0.0a5</span>
           </div>
           <div className="instrument">
             <div className="instrument-plate">
@@ -161,8 +161,8 @@ export function Hero() {
           <div className="fact">
             <dt>Surfaces</dt>
             <dd>
-              <span className="fact-num">3</span>
-              <span className="fact-cap">one engine, three ways in</span>
+              <span className="fact-num">4</span>
+              <span className="fact-cap">desktop, terminal, CLI + Android companion</span>
             </dd>
           </div>
           <div className="fact">
@@ -175,15 +175,15 @@ export function Hero() {
           <div className="fact">
             <dt>Release-gate tests</dt>
             <dd>
-              <span className="fact-num">696</span>
-              <span className="fact-cap">682 engine + 14 renderer</span>
+              <span className="fact-num">707</span>
+              <span className="fact-cap">693 Python + 14 renderer</span>
             </dd>
           </div>
           <div className="fact">
             <dt>Measured coverage</dt>
             <dd>
-              <span className="fact-num">66%</span>
-              <span className="fact-cap">of 9,444 statements</span>
+              <span className="fact-num">67%</span>
+              <span className="fact-cap">of 9,890 statements</span>
             </dd>
           </div>
         </dl>

@@ -1,8 +1,9 @@
 # V-Scanner project site
 
 The public project site for V-Scanner 3.0: a single-page React app that walks
-through the scan pipeline, the three product surfaces, the honesty rules and
-the release record.
+through the scan pipeline, the product surfaces (desktop, terminal, CLI and
+the Android companion), real product screenshots, the honesty rules and the
+release record.
 
 Live at **<https://totheblankworld.github.io/V-Scanner/>**.
 
@@ -53,14 +54,16 @@ deployment → Source: Deploy from a branch → `gh-pages` / `(root)`**.
 
 ## Content rules
 
-- Figures and panes are reconstructions of documented screens, not product
-  screenshots; the page says so.
-- Gate numbers come from the publication-run verification (2026-11-28); the
-  Stage 16 record is retained in the repository. The site links to the
-  published **alpha pre-release** (`v3.0.0a0`) and says plainly that the
-  stable-release verdict is still NOT READY. The Windows build is unsigned; the
-  project is MIT licensed.
-- The Android APK is the legacy Privacy Guardian companion, a separate
-  codebase from the 3.0 host engine. Do not describe it as the 3.0 app.
+- The Screens gallery holds real product captures (Electron + Android
+  companion); interface panes elsewhere are reconstructions of documented
+  screens, and the page says so.
+- Gate numbers come from the a5 verification run (2026-12-10); the Stage 16
+  record is retained in the repository. The site links to the published
+  **alpha pre-release** (`v3.0.0a5`) and says plainly that the stable-release
+  verdict is still NOT READY. The Windows build is unsigned; the project is
+  MIT licensed.
+- The Android APK is the redesigned Privacy Guardian companion (signed
+  release build, emulator-verified), a separate codebase from the 3.0 host
+  engine. Do not describe it as the 3.0 app.
 - If the release record changes, update `app/src/data.ts` and the
   hero/release copy together so the site cannot drift from the repository.

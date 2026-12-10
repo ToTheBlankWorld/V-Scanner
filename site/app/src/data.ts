@@ -1,15 +1,15 @@
-export const releaseTag = 'v3.0.0a0'
+export const releaseTag = 'v3.0.0a5'
 export const releaseUrl = `https://github.com/ToTheBlankWorld/V-Scanner/releases/tag/${releaseTag}`
 export const releaseAssets = [
   {
-    name: 'V-Scanner-3.0.0a0-Setup.exe',
+    name: 'V-Scanner-3.0.0-alpha.0-Setup.exe',
     label: 'Windows installer',
-    detail: '3.0 desktop app · per-user · unsigned',
+    detail: 'Electron desktop · shadcn UI · per-user · unsigned',
   },
   {
     name: 'V-Scanner-Android-1.0.0.apk',
     label: 'Android companion',
-    detail: 'Legacy Privacy Guardian · sideload · not device-tested',
+    detail: 'Redesigned Privacy Guardian · signed release · emulator-verified',
   },
   {
     name: 'SHA256SUMS.txt',
@@ -51,8 +51,8 @@ export const findings: Finding[] = [
     title: 'targetSdk 23 sits below the Android 8.0 floor',
     app: 'com.legacy.notes',
     category: 'SDK age',
-    why: 'Each package target is compared against a dated security table (current through API 34). A target this old no longer receives platform mitigations that newer builds assume.',
-    evidence: 'targetSdk 23 · minSdk 21 · API table through 34',
+    why: 'Each package target is compared against a dated security table (current through API 37). A target this old no longer receives platform mitigations that newer builds assume.',
+    evidence: 'targetSdk 23 · minSdk 21 · API table through 37',
     action: 'Update the app, or record the risk as accepted and say why. The finding will not disappear on its own.',
   },
   {
@@ -107,10 +107,11 @@ export const surfaces: Surface[] = [
     label: 'Desktop',
     kicker: 'Windows · Electron',
     title: 'A window built for the whole job',
-    copy: 'Device pane, dashboard, scan workspace, findings explorer, reports, monitoring, forensics, mirroring, Doctor and settings. One token file drives the look; status is always a label plus a glyph, never colour alone.',
+    copy: 'Device pane, dashboard, scan workspace, findings explorer, reports, monitoring, forensics, mirroring, Doctor and settings — in a graphite-and-brass theme with light/dark modes, Inter type and shadcn components throughout. Status is always a label plus a glyph, never colour alone.',
     points: [
       'Every long action runs as a cancellable job with progress events on the GUI thread.',
-      'Findings filter by severity, category and provenance; malformed rows cannot crash the view.',
+      'Findings filter by severity toggle, category and text; evidence expands in place; malformed rows cannot crash the view.',
+      'Scan diffs against the previous in-session scan, ADB auto-detect, zoom and motion preferences — all persisted locally.',
       'Packaged as a per-user NSIS installer: no admin rights, no Python runtime required.',
     ],
     launch: 'V-Scanner.exe',
@@ -121,10 +122,10 @@ export const surfaces: Surface[] = [
     label: 'Terminal',
     kicker: 'Textual TUI',
     title: 'Keyboard-first, same engine',
-    copy: 'A dark terminal workspace with the vscanner-dark theme, a documented keymap and honest banners when a device is offline or unauthorised. Useful over SSH-to-local shells and on machines where a GUI is not the point.',
+    copy: 'A graphite-and-brass terminal workspace with a paper light theme (Ctrl+T), an animated pixel banner, a documented keymap and honest banners when a device is offline or unauthorised. Useful over SSH-to-local shells and on machines where a GUI is not the point.',
     points: [
-      'Device workspace, permission-filtered findings explorer, report export and history.',
-      'Monitoring, forensics, mirroring, demo and administration live on the same keys.',
+      'Device workspace, permission-filtered findings explorer, report export and history — plus a dashboard readiness and findings-trend sparkline.',
+      'Monitoring with a 1–10s poll-interval selector, forensics, mirroring, demo and administration live on the same keys.',
       'Cancellation is cooperative and says PARTIAL when a scan stops mid-flight.',
     ],
     launch: 'vscanner-tui',
@@ -137,8 +138,8 @@ export const surfaces: Surface[] = [
     title: 'The old menu still works',
     copy: 'The original menu-driven tool and its hidden Click commands keep working, rewired onto the same application services. Same inventory, same analysis, same report bytes as the other two surfaces.',
     points: [
-      'Interactive menu for the classic flow, plus scriptable commands for list, analyze and demo.',
-      'ANSI-only dependencies; runs anywhere the engine runs.',
+      'Interactive menu for the classic flow — now with a Doctor entry — plus scriptable commands for list, analyze, scan, demo, doctor and tools.',
+      'Machine-readable --json output on scan/list/analyze and --fail-on severity exit codes for CI.',
       'Legacy output shapes are regression-locked so a migration never changes a byte by accident.',
     ],
     launch: 'python cli/main.py',
@@ -283,15 +284,15 @@ export interface Gate {
 }
 
 export const gates: Gate[] = [
-  { label: 'Test suite', value: '696 passed', note: '682 engine + 14 renderer · device-free', state: 'pass' },
-  { label: 'Coverage', value: '66%', note: '9,444 statements measured', state: 'pass' },
-  { label: 'Types', value: 'mypy clean', note: '105 source files', state: 'pass' },
+  { label: 'Test suite', value: '707 passed', note: '693 Python + 14 renderer · device-free', state: 'pass' },
+  { label: 'Coverage', value: '67%', note: '9,890 statements measured', state: 'pass' },
+  { label: 'Types', value: 'mypy clean', note: '106 source files', state: 'pass' },
   { label: 'Lint', value: 'ruff clean', note: 'all checks passed', state: 'pass' },
   { label: 'Windows package', value: 'built', note: 'Electron shell + Nuitka engine sidecar · per-user NSIS installer', state: 'caution' },
-  { label: 'Android APK', value: 'built & signed', note: 'legacy Privacy Guardian · crash fixed after emulator pass', state: 'caution' },
-  { label: 'Device pass', value: 'emulator', note: 'Android 16 emulator · physical device still open', state: 'caution' },
+  { label: 'Android APK', value: 'built & signed', note: 'redesigned Privacy Guardian · release-signed · emulator-verified', state: 'pass' },
+  { label: 'Device pass', value: 'emulator', note: 'Android 17 emulator (API 37) · physical device still open', state: 'caution' },
   { label: 'Code signature', value: 'none', note: 'unsigned build, SmartScreen will warn', state: 'caution' },
-  { label: 'Published', value: 'alpha pre-release', note: 'v3.0.0a0 · 2026-11-28 · marked pre-release', state: 'caution' },
+  { label: 'Published', value: 'alpha pre-release', note: 'v3.0.0a5 · 2026-12-10 · marked pre-release', state: 'caution' },
   { label: 'Stable release', value: 'not ready', note: 'Win10, clean VM, physical device, signing', state: 'open' },
   { label: 'License', value: 'MIT', note: 'LICENSE file added 2026-11-28', state: 'pass' },
 ]
@@ -326,7 +327,7 @@ export const docs: DocEntry[] = [
   {
     path: 'docs/vscanner-3/TARGET_ARCHITECTURE.md',
     title: 'Architecture',
-    copy: 'One engine, three surfaces, typed models, job events and the dependency direction.',
+    copy: 'One engine, three host surfaces plus the Android companion, typed models, job events and the dependency direction.',
   },
   {
     path: 'docs/vscanner-3/FEATURE_PARITY_MATRIX.md',

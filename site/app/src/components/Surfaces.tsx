@@ -148,16 +148,19 @@ function CliPane() {
       <pre className="cli-body">{`  V-SCANNER · menu-driven CLI
   device  Pixel 8  (4C2A…f1)  connected
   ─────────────────────────────────────────────
-   1   App inventory
-   2   Single-app analysis
-   3   Full-device scan
-   4   Device information
-   5   Live hardware usage
-   6   All sensor values
-   7   Demo mode
-   8   Change device
-   9   ADB configuration
-  10   Exit
+   1   List Applications
+   2   Analyze Single App
+   3   Full Device Scan
+   4   Admin Operations
+   5   Sensor Monitoring
+   6   Full Device Info
+   7   Demo Mode
+   8   Change Device
+   9   Reconfigure ADB
+  10   Screen Share
+   11   Digital Forensics
+   12   Doctor
+   13   Exit
   ─────────────────────────────────────────────
   select ›  3
 

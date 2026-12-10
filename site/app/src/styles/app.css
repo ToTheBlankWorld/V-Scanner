@@ -3124,3 +3124,15 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+.shot-phone-row {
+  display: flex;
+  gap: var(--space-6);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+}
+
+.shot-phone {
+  width: min(300px, 100%);
+}

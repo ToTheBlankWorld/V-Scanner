@@ -21,10 +21,10 @@ export function Release() {
         <div className="download-panel plate">
           <div className="download-copy">
             <p className="eyebrow">Download · {releaseTag}</p>
-            <h3 className="download-title">Windows alpha + legacy Android APK</h3>
+            <h3 className="download-title">Windows alpha + redesigned Android APK</h3>
             <p className="download-lede">
-              The release page carries the unsigned Windows installer, the separate Privacy Guardian
-              Android companion, and a checksum file. The Windows build is alpha software: verify the
+              The release page carries the unsigned Windows installer, the redesigned Privacy Guardian
+              Android companion (signed release build), and a checksum file. The Windows build is alpha software: verify the
               hash, expect SmartScreen, and read the caveats before installing.
             </p>
             <ul className="download-assets">
@@ -91,32 +91,33 @@ export function Release() {
             <div className="meter">
               <div className="meter-top">
                 <span>Measured coverage</span>
-                <span className="mono">75%</span>
+                <span className="mono">67%</span>
               </div>
               <div
                 className="meter-track"
                 role="meter"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={75}
-                aria-label="Measured test coverage: 75 percent of 13,936 statements"
+                aria-valuenow={67}
+                aria-label="Measured test coverage: 67 percent of 9,890 statements"
               >
-                <span className="meter-fill" style={{ width: '75%' }} />
+                <span className="meter-fill" style={{ width: '67%' }} />
               </div>
               <p className="meter-note">
-                13,936 statements measured. The uncovered remainder is mostly the legacy interactive
+                9,890 statements measured. The uncovered remainder is mostly the legacy interactive
                 menu by design; the engine anchors are far higher.
               </p>
             </div>
 
-            <p className="verdict-foot mono">v3.0.0a0 · pre-release · unsigned · MIT</p>
+            <p className="verdict-foot mono">v3.0.0a5 · pre-release · unsigned · MIT</p>
           </aside>
         </div>
 
         <p className="release-note">
-          <strong>One more honesty note:</strong> the Windows installer and the legacy APK are real
+          <strong>One more honesty note:</strong> the Windows installer and the Android APK are real
           release assets. The dark panes are reconstructions from documented screens, the gate
-          numbers are the publication run of 2026-11-28, and the legacy APK was not device-tested.
+          numbers are the a5 verification run of 2026-12-10, and the Android APK is emulator-tested
+          (a physical-device pass is still open).
           Publishing an alpha does not close the stable-release gaps.
         </p>
       </div>

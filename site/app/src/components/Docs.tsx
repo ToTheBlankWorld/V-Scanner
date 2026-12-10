@@ -27,7 +27,7 @@ export function Docs() {
             <p className="eyebrow">Source</p>
             <h3 className="doc-title">The release page and the repository are the distribution channels.</h3>
             <p className="doc-copy">
-              The alpha installer and the legacy Android APK live on the{' '}
+              The alpha installer and the redesigned Android APK live on the{' '}
               <a href={releaseUrl} target="_blank" rel="noreferrer noopener">
                 GitHub release page
               </a>
